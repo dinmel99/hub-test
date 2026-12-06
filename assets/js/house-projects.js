@@ -27,14 +27,99 @@ function selected(p){try{return (JSON.parse(localStorage.getItem('izhs_session')
 function toggle(p){let s={};try{s=JSON.parse(localStorage.getItem('izhs_session')||'{}')}catch(e){}let a=s.selectedHouseProjects||[],i=a.findIndex(x=>x.name===p.name);if(i>=0)a.splice(i,1);else a.push({name:p.name,contractor:p.contractor,technology:p.technology,area:p.area,style:p.style,photo:photoList(p)[0]||'',description:p.description});s.selectedHouseProjects=a;s.updatedAt=Date.now();localStorage.setItem('izhs_session',JSON.stringify(s));window.postMessage({type:'izhs_session_update',session:s},location.origin);render()}
 function render(){options();let q=$('housesSearch').value.toLowerCase(),tech=$('housesTech').value,beds=$('housesBeds').value,floors=$('housesFloors').value,max=Number($('housesAreaMax').value)||Infinity,fin=$('housesFinish').value;let list=houses.filter(p=>p.status==='published'&&(!q||[p.name,p.contractor,p.description].join(' ').toLowerCase().includes(q))&&(!tech||p.technology===tech)&&(!beds||String(p.bedrooms)===beds)&&(!floors||String(p.floors)===floors)&&Number(p.area)<=max);$('housesCount').textContent=`Найдено проектов: ${list.length}`;$('housesGrid').innerHTML=list.length?list.map(p=>{let im=photoList(p)[0],price=p['price'+({warm:'Warm',white:'White',turnkey:'Turnkey'}[fin])+'Min'];return `<article class="house-card" data-house-detail="${esc(p.id)}" tabindex="0" role="button" aria-label="Открыть проект ${esc(p.name)}"><div class="house-card-image">${im?`<img src="${esc(imgUrl(im))}" alt="${esc(p.name)}" data-house-gallery="${esc(p.id)}">`:'🏠'}<span class="house-card-images">${photoList(p).length} фото</span></div><div class="house-card-body"><div class="house-contractor">${esc(p.contractor||'Подрядчик не указан')}</div><h3>${esc(p.name)}</h3><div class="house-features"><span>${esc(p.area||'—')} м²</span><span>${esc(p.bedrooms??'—')} спален</span><span>${esc(p.floors??'—')} этажей</span><span>${esc(p.technology||'—')}</span></div><div class="house-price">${price&&p.area?'от '+Math.round(price*1000*p.area).toLocaleString('ru-RU')+' ₽':'Цена по запросу'} </div><div class="house-finish-label">Комплектация: ${esc(({warm:'Тёплый контур',white:'White Box',turnkey:'Под ключ'})[fin]||'Уточняется')}</div><button class="house-pick ${selected(p)?'active':''}" data-house-pick="${esc(p.id)}">${selected(p)?'✓ В подборке':'Добавить в подборку'}</button></div></article>`}).join(''):'<div class="empty-results">Проектов пока нет. Администратор может загрузить их из исходного каталога.</div>'}
 function adminList(){$('housesAdminList').innerHTML=houses.map(p=>`<div class="houses-admin-row"><strong>${esc(p.name)} <span class="hub-id-chip">${esc(p.public_code||"ID не присвоен")}</span></strong><small>${p.status==='published'?'Опубликован':'Скрыт'} · ${esc(p.area)} м²</small><button data-edit="${esc(p.id)}">Изменить</button><button data-toggle="${esc(p.id)}">${p.status==='published'?'Скрыть':'Опубликовать'}</button><button data-del="${esc(p.id)}">Удалить</button></div>`).join('')}
-function openForm(p){currentId=p?.id||null;newFiles=[];let f=$('housesForm');f.reset();for(let [k,v] of Object.entries(p||{}))if(f.elements.namedItem(k))f.elements.namedItem(k).value=v??'';editImages=(p?.imageRows||[]).filter(i=>i.kind!=='floorplan').map(i=>({...i}));editPlans=(p?.imageRows||[]).filter(i=>i.kind==='floorplan').map(i=>({...i}));newPlans=[];$('housesAdminList').classList.add('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.add('hidden');f.classList.remove('hidden');$('housesModalTitle').textContent=p?'Редактировать проект':'Добавить проект';preview()}
-function closeForm(){$('housesForm').classList.add('hidden');$('housesAdminList').classList.remove('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.remove('hidden');$('housesModalTitle').textContent='Проекты домов';newFiles=[];newPlans=[];adminList()}
+function openForm(p){currentId=p?.id||null;newFiles=[];let f=$('housesForm');f.reset();for(let [k,v] of Object.entries(p||{}))if(f.elements.namedItem(k))f.elements.namedItem(k).value=v??'';editImages=(p?.imageRows||[]).filter(i=>i.kind!=='floorplan').map(i=>({...i}));editPlans=(p?.imageRows||[]).filter(i=>i.kind==='floorplan').map(i=>({...i}));newPlans=[];planStatus('Выберите планировку. Файл загрузится после сохранения проекта.');$('housesAdminList').classList.add('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.add('hidden');f.classList.remove('hidden');$('housesModalTitle').textContent=p?'Редактировать проект':'Добавить проект';preview()}
+function closeForm(){$('housesForm').classList.add('hidden');$('housesAdminList').classList.remove('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.remove('hidden');$('housesModalTitle').textContent='Проекты домов';newFiles=[];newPlans=[];planStatus('');adminList()}
 function preview(){let all=[...editImages.map(x=>({url:x.url})),...newFiles.map(x=>({url:x.preview}))];$('housesImagePreview').innerHTML=all.map((p,i)=>`<div class="houses-preview"><img src="${esc(p.url)}" alt="Фото"><b>${i===0?'★ Главное фото':''}</b><button type="button" data-main="${i}">Главное ↑</button><button type="button" data-remove="${i}">Удалить ✕</button></div>`).join('');
 let plans=[...editPlans.map(x=>({url:x.url})),...newPlans.map(x=>({url:x.preview}))];$('housesPlanPreview').innerHTML=plans.map((x,i)=>`<div class="houses-preview houses-plan-preview"><img src="${esc(x.url)}" alt="Планировка этажа ${i+1}"><b>Этаж ${i+1}</b><button type="button" data-plan-remove="${i}">Удалить ✕</button></div>`).join('')||'<span class="houses-plan-empty">Планировок пока нет</span>'}
 function filesAdd(files){for(let f of files){if(!['image/jpeg','image/png','image/webp'].includes(f.type)){alert('Допустимы JPG, PNG, WebP: '+f.name);continue}if(f.size>10*1024*1024){alert('Максимум 10 МБ: '+f.name);continue}newFiles.push({file:f,preview:URL.createObjectURL(f)})}preview()}
-function planFilesAdd(files){for(const f of files){if(!['image/jpeg','image/png','image/webp'].includes(f.type)){alert('Планировка: допустимы JPG, PNG и WebP');continue}if(f.size>10*1024*1024){alert('Планировка должна быть до 10 МБ');continue}if(editPlans.length+newPlans.length>=2){alert('Максимум две планировки: первый и второй этаж');break}newPlans.push({file:f,preview:URL.createObjectURL(f)})}preview()}
+function planStatus(message,isError=false){const el=$('housesPlanStatus');if(el){el.textContent=message;el.style.color=isError?'#b42318':'#187446'}}
+function planFilesAdd(files){
+ let count=0;
+ for(const f of files){
+  if(!['image/jpeg','image/png','image/webp'].includes(f.type)){
+   planStatus('Файл «'+f.name+'» не поддерживается. Нужен JPG, PNG или WebP. PDF пока не принимается.',true);continue;
+  }
+  if(f.size>10*1024*1024){planStatus('«'+f.name+'» больше 10 МБ. Уменьшите файл.',true);continue}
+  if(editPlans.length+newPlans.length>=2){planStatus('Максимум две планировки. Удалите ненужную, чтобы добавить другую.',true);break}
+  newPlans.push({file:f,preview:URL.createObjectURL(f)});
+  count++;
+ }
+ preview();
+ if(count)planStatus('Выбрано новых планировок: '+newPlans.length+'. Нажмите «Сохранить проект», чтобы загрузить их в облако.');
+}
 async function upload(projectId,file){let ext=(file.name.split('.').pop()||'jpg').toLowerCase();let path=projectId+'/'+crypto.randomUUID()+'.'+ext;let {error:e}=await sb.storage.from('house-images').upload(path,file,{contentType:file.type,upsert:false});if(e)error(e);return path}
-async function saveProject(e){e.preventDefault();if(!isAdmin)return;let btn=$('housesForm').querySelector('[type=submit]');btn.disabled=true;btn.textContent='Сохраняем…';try{let fd=new FormData(e.target),p=Object.fromEntries(fd.entries());let row=toDB(p);let id=currentId;if(id){const {error:e}=await sb.from('house_projects').update(row).eq('id',id);if(e)error(e)}else{const {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();if(e)error(e);id=data.id}let old=houses.find(x=>x.id===id)?.imageRows||[];let keep=new Set([...editImages,...editPlans].map(x=>x.storage_path));for(let im of old)if(!keep.has(im.storage_path)){let {error:e}=await sb.from('project_images').delete().eq('id',im.id);if(e)error(e);await sb.storage.from('house-images').remove([im.storage_path])}let order=0;for(let im of editImages){let {error:e}=await sb.from('project_images').update({kind:'photo',sort_order:order++}).eq('id',im.id);if(e)error(e)}for(let entry of newFiles){let path=await upload(id,entry.file);let {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:path,kind:'photo',sort_order:order++});if(e)error(e)}let floor=0;for(let im of editPlans){let {error:e}=await sb.from('project_images').update({kind:'floorplan',sort_order:floor++}).eq('id',im.id);if(e)error(e)}for(let entry of newPlans){let path=await upload(id,entry.file);let {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:path,kind:'floorplan',sort_order:floor++});if(e)error(e)}closeForm();await load();alert('Проект сохранён в облаке!')}catch(e){alert('Ошибка сохранения: '+e.message)}finally{btn.disabled=false;btn.textContent='Сохранить проект'}}
+async function saveProject(e){
+ e.preventDefault();
+ if(!isAdmin)return;
+ const btn=$('housesForm').querySelector('[type=submit]');
+ btn.disabled=true;btn.textContent='Сохраняем…';
+ let newlyUploaded=[];
+ try{
+  const fd=new FormData(e.target),p=Object.fromEntries(fd.entries()),row=toDB(p);
+  let id=currentId;
+  if(!id){
+   const {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();
+   if(e)error(e);id=data.id;
+  }
+  // Upload images first. An existing project's fields and old files remain intact if upload fails.
+  const pending=[];
+  for(const [kind,files] of [['photo',newFiles],['floorplan',newPlans]]){
+   for(const entry of files){
+    if(kind==='floorplan')planStatus('Загружаем «'+entry.file.name+'»…');
+    const storagePath=await upload(id,entry.file);
+    newlyUploaded.push(storagePath);
+    pending.push({kind,storage_path:storagePath});
+   }
+  }
+  let order=0;
+  for(const im of editImages){
+   const {error:e}=await sb.from('project_images').update({kind:'photo',sort_order:order++}).eq('id',im.id);
+   if(e)error(e);
+  }
+  for(const im of pending.filter(x=>x.kind==='photo')){
+   const {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:im.storage_path,kind:'photo',sort_order:order++});
+   if(e)error(e);im.inserted=true;
+  }
+  let floor=0;
+  for(const im of editPlans){
+   const {error:e}=await sb.from('project_images').update({kind:'floorplan',sort_order:floor++}).eq('id',im.id);
+   if(e)error(e);
+  }
+  for(const im of pending.filter(x=>x.kind==='floorplan')){
+   const {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:im.storage_path,kind:'floorplan',sort_order:floor++});
+   if(e)error(e);im.inserted=true;
+  }
+  // Commit changes to existing project after successful upload and metadata writes.
+  if(currentId){
+   const {error:e}=await sb.from('house_projects').update(row).eq('id',id);
+   if(e)error(e);
+  }
+  const old=houses.find(x=>x.id===id)?.imageRows||[];
+  const keep=new Set([...editImages,...editPlans].map(x=>x.storage_path));
+  for(const im of old){
+   if(keep.has(im.storage_path))continue;
+   const {error:e}=await sb.from('project_images').delete().eq('id',im.id);
+   if(e)throw e;
+   const {error:se}=await sb.storage.from('house-images').remove([im.storage_path]);
+   if(se)console.warn('Old image cleanup failed',se);
+  }
+  newFiles.forEach(x=>URL.revokeObjectURL(x.preview));
+  newPlans.forEach(x=>URL.revokeObjectURL(x.preview));
+  newlyUploaded=[];
+  planStatus('Планировки сохранены в облаке.');
+  closeForm();
+  await load();
+  alert('Проект и планировки сохранены!');
+ }catch(err){
+  console.error('Save house project failed',err);
+  // Don't delete freshly uploaded files if database metadata already references them.
+  // They may be reachable after a partial network failure; prefer an orphan to data loss.
+  planStatus('Не удалось сохранить: '+(err.message||String(err))+'. Повторите сохранение.',true);
+  alert('Ошибка сохранения проекта/планировок: '+(err.message||String(err)));
+ }finally{
+  btn.disabled=false;btn.textContent='Сохранить проект';
+ }
+}
 async function importSeed(){if(!isAdmin)return;if(houses.length&&!confirm('В базе уже есть проекты. Импорт может создать дубликаты. Продолжить?'))return;if(!confirm('Загрузить исходные проекты и их изображения в Supabase? Это может занять несколько минут.'))return;let b=$('housesSeedImport');b.disabled=true;let ok=0,failed=[];for(let p of SEED){b.textContent='Импорт '+(ok+1)+'/'+SEED.length+' · '+p.name;try{let row=toDB({...p,status:'hidden'});let {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();if(e)error(e);let files=(p.images||p.photo?.split(',')||[]).filter(Boolean);let order=0;for(let name of files){try{let path='assets/images/'+name.replace(/^images\//,'');let res=await fetch(encodeURI(path));if(!res.ok)throw Error('Нет файла '+path);let blob=await res.blob();let mime=blob.type||({'png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','webp':'image/webp'}[name.split('.').pop().toLowerCase()]||'');if(!['image/png','image/jpeg','image/webp'].includes(mime))continue;let file=new File([blob],name.split('/').pop(),{type:mime});if(file.size>10*1024*1024)continue;let sp=await upload(data.id,file);let {error:ie}=await sb.from('project_images').insert({project_id:data.id,storage_path:sp,sort_order:order++});if(ie)error(ie)}catch(imErr){failed.push(p.name+': '+imErr.message)}}ok++}catch(err){failed.push(p.name+': '+err.message)}}b.disabled=false;b.textContent='⇧ Загрузить исходные проекты';await load();alert('Импортировано проектов: '+ok+'. Созданы как черновики. Ошибок изображений/проектов: '+failed.length+(failed.length?'\n'+failed.slice(0,10).join('\n'):''))}
 function gallery(p){let photos=photoList(p);if(!photos.length)return;let i=0,overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:14000;background:#101820ef;display:flex;align-items:center;justify-content:center;gap:18px;padding:25px';function draw(){overlay.innerHTML=`<button id="hClose" style="position:absolute;right:20px;top:20px;color:white;background:transparent;border:0;font-size:30px">✕</button><button id="hPrev" style="font-size:28px;padding:12px">‹</button><img src="${esc(photos[i])}" style="max-width:78vw;max-height:88vh;object-fit:contain"><button id="hNext" style="font-size:28px;padding:12px">›</button><span style="position:absolute;bottom:15px;color:white">${i+1} / ${photos.length}</span>`;overlay.querySelector('#hClose').onclick=()=>overlay.remove();overlay.querySelector('#hPrev').onclick=()=>{i=(i-1+photos.length)%photos.length;draw()};overlay.querySelector('#hNext').onclick=()=>{i=(i+1)%photos.length;draw()}}draw();document.body.append(overlay)}
 async function importPhotosZip(file){
