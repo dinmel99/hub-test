@@ -17,18 +17,69 @@ async function login(){let email=$('hub5Email').value.trim(),password=$('hub5Pas
 async function refreshAuth(){const {data:{session:s}}=await sb.auth.getSession();session=s;isAdmin=false;if(session){try{isAdmin=await rpcAdmin()}catch(e){console.warn('HUB admin role check failed',e)}}authUI();if(!session||!document.documentElement.classList.contains('hub5102-allowed')){housesLoadSeq++;return}await load()}
 function modalAuth(){authDialog.showModal()}
 function num(v){return v===''||v===null||v===undefined?null:Number(v)}
-function fromDB(p,images){let x={id:p.id,public_code:p.public_code||"",name:p.name,contractor:p.contractor,technology:p.technology,style:p.style,floors:p.floors,bedrooms:p.bedrooms,area:p.area,description:p.description,contact:p.contact,status:p.is_published?'published':'hidden',images:images.filter(i=>i.kind!=='floorplan').map(i=>i.url),plans:images.filter(i=>i.kind==='floorplan').map(i=>i.url),imageRows:images};for(let [a,b] of Object.entries(dbmap))x[a]=p[b];return x}
+function fromDB(p,images,variants=[]){let x={id:p.id,public_code:p.public_code||"",name:p.name,contractor:p.contractor,technology:p.technology,style:p.style,floors:p.floors,bedrooms:p.bedrooms,area:p.area,description:p.description,contact:p.contact,status:p.is_published?'published':'hidden',images:images.filter(i=>i.kind!=='floorplan').map(i=>i.url),plans:images.filter(i=>i.kind==='floorplan').map(i=>i.url),variants:variants.map(v=>({...v,plans:images.filter(i=>i.kind==='floorplan'&&i.variant_id===v.id).sort((a,b)=>a.sort_order-b.sort_order).map(i=>i.url)})),imageRows:images};for(let [a,b] of Object.entries(dbmap))x[a]=p[b];return x}
 function toDB(p){let x={};for(let k of fields)x[dbmap[k]||k]=['area','floors','bedrooms',...Object.keys(dbmap)].includes(k)?num(p[k]):p[k]||null;x.is_published=p.status==='published';return x}
 function publicHouseImage(path){return sb.storage.from('house-images').getPublicUrl(path).data.publicUrl}
 async function signedImage(path){return publicHouseImage(path)}
-let housesLoadSeq=0;async function load(attempt=0){if(!session||!document.documentElement.classList.contains('hub5102-allowed'))return;const seq=++housesLoadSeq;$('housesGrid').innerHTML='<div class="houses-loading" role="status">Загружаем проекты домов…</div>';try{const {data:projects,error:e}=await sb.from('house_projects').select('*').order('created_at',{ascending:false});if(e)error(e);const {data:images,error:ie}=await sb.from('project_images').select('*').order('sort_order');if(ie)error(ie);if(seq!==housesLoadSeq)return;let by={};for(let i of images||[])(by[i.project_id]??=[]).push(i);let all=[];for(let p of projects||[]){let pics=[];for(let i of by[p.id]||[]){try{pics.push({...i,url:await signedImage(i.storage_path)})}catch(e){console.warn(e)}}all.push(fromDB(p,pics))}houses=all;render();hcUpdateButton();if(isAdmin)adminList()}catch(e){if(seq!==housesLoadSeq)return;console.warn('HUB projects loading error',e);if(attempt<1&&session&&document.documentElement.classList.contains('hub5102-allowed')&&!/permission denied|unauthorized|jwt|401|403/i.test(String(e.message))){await new Promise(resolve=>setTimeout(resolve,900));if(seq===housesLoadSeq)await load(attempt+1);return;}$('housesGrid').innerHTML='<div class="error-state">Не удалось загрузить проекты: '+esc(e.message)+' <button type="button" id="housesRetry">Повторить загрузку</button></div>';$('housesRetry').onclick=()=>load();}}
+let housesLoadSeq=0;async function load(attempt=0){if(!session||!document.documentElement.classList.contains('hub5102-allowed'))return;const seq=++housesLoadSeq;$('housesGrid').innerHTML='<div class="houses-loading" role="status">Загружаем проекты домов…</div>';try{const {data:projects,error:e}=await sb.from('house_projects').select('*').order('created_at',{ascending:false});if(e)error(e);const {data:images,error:ie}=await sb.from('project_images').select('*').order('sort_order');if(ie)error(ie);const {data:variants,error:ve}=await sb.from('house_plan_variants').select('*').order('sort_order');if(ve)error(ve);if(seq!==housesLoadSeq)return;let by={},variantsBy={};for(let i of images||[])(by[i.project_id]??=[]).push(i);for(let v of variants||[])(variantsBy[v.project_id]??=[]).push(v);let all=[];for(let p of projects||[]){let pics=[];for(let i of by[p.id]||[]){try{pics.push({...i,url:await signedImage(i.storage_path)})}catch(e){console.warn(e)}}all.push(fromDB(p,pics,variantsBy[p.id]||[]))}houses=all;render();hcUpdateButton();if(isAdmin)adminList()}catch(e){if(seq!==housesLoadSeq)return;console.warn('HUB projects loading error',e);if(attempt<1&&session&&document.documentElement.classList.contains('hub5102-allowed')&&!/permission denied|unauthorized|jwt|401|403/i.test(String(e.message))){await new Promise(resolve=>setTimeout(resolve,900));if(seq===housesLoadSeq)await load(attempt+1);return;}$('housesGrid').innerHTML='<div class="error-state">Не удалось загрузить проекты: '+esc(e.message)+' <button type="button" id="housesRetry">Повторить загрузку</button></div>';$('housesRetry').onclick=()=>load();}}
 function options(){for(let [id,key,title] of [['housesTech','technology','Все технологии'],['housesBeds','bedrooms','Спальни: любые'],['housesFloors','floors','Этажи: любые']]){let el=$(id),old=el.value;el.innerHTML='<option value="">'+title+'</option>'+[...new Set(houses.filter(p=>p.status==='published').map(p=>p[key]).filter(v=>v!==null&&v!==undefined&&v!==''))].sort().map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');el.value=old}}
 function selected(p){try{return (JSON.parse(localStorage.getItem('izhs_session')||'{}').selectedHouseProjects||[]).some(x=>x.name===p.name)}catch(e){return false}}
 function toggle(p){let s={};try{s=JSON.parse(localStorage.getItem('izhs_session')||'{}')}catch(e){}let a=s.selectedHouseProjects||[],i=a.findIndex(x=>x.name===p.name);if(i>=0)a.splice(i,1);else a.push({name:p.name,contractor:p.contractor,technology:p.technology,area:p.area,style:p.style,photo:photoList(p)[0]||'',description:p.description});s.selectedHouseProjects=a;s.updatedAt=Date.now();localStorage.setItem('izhs_session',JSON.stringify(s));window.postMessage({type:'izhs_session_update',session:s},location.origin);render();hcUpdateButton()}
 function render(){options();let q=$('housesSearch').value.toLowerCase(),tech=$('housesTech').value,beds=$('housesBeds').value,floors=$('housesFloors').value,max=Number($('housesAreaMax').value)||Infinity,fin=$('housesFinish').value;let list=houses.filter(p=>p.status==='published'&&(!q||[p.name,p.contractor,p.description].join(' ').toLowerCase().includes(q))&&(!tech||p.technology===tech)&&(!beds||String(p.bedrooms)===beds)&&(!floors||String(p.floors)===floors)&&Number(p.area)<=max);$('housesCount').textContent=`Найдено проектов: ${list.length}`;$('housesGrid').innerHTML=list.length?list.map(p=>{let im=photoList(p)[0],price=p['price'+({warm:'Warm',white:'White',turnkey:'Turnkey'}[fin])+'Min'];return `<article class="house-card" data-house-detail="${esc(p.id)}" tabindex="0" role="button" aria-label="Открыть проект ${esc(p.name)}"><div class="house-card-image">${im?`<img src="${esc(imgUrl(im))}" alt="${esc(p.name)}" data-house-gallery="${esc(p.id)}">`:'🏠'}<span class="house-card-images">${photoList(p).length} фото</span></div><div class="house-card-body"><div class="house-contractor">${esc(p.contractor||'Подрядчик не указан')}</div><h3>${esc(p.name)}</h3><div class="house-features"><span>${esc(p.area||'—')} м²</span><span>${esc(p.bedrooms??'—')} спален</span><span>${esc(p.floors??'—')} этажей</span><span>${esc(p.technology||'—')}</span></div><div class="house-price">${price&&p.area?'от '+Math.round(price*1000*p.area).toLocaleString('ru-RU')+' ₽':'Цена по запросу'} </div><div class="house-finish-label">Комплектация: ${esc(({warm:'Тёплый контур',white:'White Box',turnkey:'Под ключ'})[fin]||'Уточняется')}</div><button class="house-pick ${selected(p)?'active':''}" data-house-pick="${esc(p.id)}">${selected(p)?'✓ В подборке':'Добавить в подборку'}</button></div></article>`}).join(''):'<div class="empty-results">Проектов пока нет. Администратор может загрузить их из исходного каталога.</div>'}
 function adminList(){$('housesAdminList').innerHTML=houses.map(p=>`<div class="houses-admin-row"><strong>${esc(p.name)} <span class="hub-id-chip">${esc(p.public_code||"ID не присвоен")}</span></strong><small>${p.status==='published'?'Опубликован':'Скрыт'} · ${esc(p.area)} м²</small><button data-edit="${esc(p.id)}">Изменить</button><button data-toggle="${esc(p.id)}">${p.status==='published'?'Скрыть':'Опубликовать'}</button><button data-del="${esc(p.id)}">Удалить</button></div>`).join('')}
-function openForm(p){currentId=p?.id||null;newFiles=[];let f=$('housesForm');f.reset();for(let [k,v] of Object.entries(p||{}))if(f.elements.namedItem(k))f.elements.namedItem(k).value=v??'';editImages=(p?.imageRows||[]).filter(i=>i.kind!=='floorplan').map(i=>({...i}));editPlans=(p?.imageRows||[]).filter(i=>i.kind==='floorplan').map(i=>({...i}));newPlans=[];planStatus('Выберите планировку. Файл загрузится после сохранения проекта.');$('housesAdminList').classList.add('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.add('hidden');f.classList.remove('hidden');$('housesModalTitle').textContent=p?'Редактировать проект':'Добавить проект';preview()}
-function closeForm(){$('housesForm').classList.add('hidden');$('housesAdminList').classList.remove('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.remove('hidden');$('housesModalTitle').textContent='Проекты домов';newFiles=[];newPlans=[];planStatus('');adminList()}
+
+/* Editable planning alternatives: one variant holds up to two floor drawings. */
+let planVariants=[],activePlanVariant=0;
+const planVariantsStyle=document.createElement('style');planVariantsStyle.textContent="\n.houses-variants-admin{background:#f7faff;border:1px solid #dfeaf1;border-radius:16px;padding:17px;margin-top:18px}\n.houses-variants-title{display:flex;justify-content:space-between;align-items:center;gap:10px}\n.houses-variants-title button,#housesVariantRemove{border:1px solid #d7e1e9;border-radius:9px;padding:9px 12px;background:white;cursor:pointer}\n.houses-variants-help{color:#60717d;font-size:12px}\n.houses-variant-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}\n.houses-variant-tabs button{border:1px solid #d9e3ea;border-radius:999px;background:white;color:#334753;padding:10px 14px;cursor:pointer}\n.houses-variant-tabs button.active{background:#fff1e2;border-color:#ff8001;color:#9e4c00;font-weight:800}\n.houses-variants-admin .houses-long{display:block;margin:10px 0}\n.houses-variants-admin .houses-long input,.houses-variants-admin .houses-long textarea{display:block;width:100%;margin-top:5px;border:1px solid #d7e1e9;border-radius:8px;padding:10px;font:inherit}\n#housesVariantRemove{color:#b42318;margin-top:10px}\n#housesVariantRemove:disabled{opacity:.4;cursor:not-allowed}\n";document.head.appendChild(planVariantsStyle);
+function planActive(){return planVariants[activePlanVariant]}
+function planRemember(){
+ const v=planActive();if(!v)return;
+ v.title=$('housesVariantTitle').value.trim();
+ v.description=$('housesVariantDescription').value.trim();
+ v.editPlans=editPlans;v.newPlans=newPlans;
+}
+function planSetActive(index){
+ planRemember();activePlanVariant=index;
+ const v=planActive();if(!v)return;
+ editPlans=v.editPlans;newPlans=v.newPlans;
+ $('housesVariantTitle').value=v.title||'';
+ $('housesVariantDescription').value=v.description||'';
+ planVariantTabs();preview();
+}
+function planVariantTabs(){
+ $('housesVariantTabs').innerHTML=planVariants.map((v,i)=>'<button type="button" class="'+(i===activePlanVariant?'active':'')+'" data-variant-tab="'+i+'">'+esc(v.title||'Вариант '+(i+1))+'</button>').join('');
+ $('housesVariantRemove').disabled=planVariants.length<=1;
+}
+function planVariantAdd(){
+ planRemember();planVariants.push({id:null,title:'Вариант '+(planVariants.length+1),description:'',editPlans:[],newPlans:[]});
+ planSetActive(planVariants.length-1);planStatus('Создан вариант. Добавьте планировку и сохраните проект.');
+}
+function planVariantRemove(){
+ if(planVariants.length<=1)return;
+ const item=planVariants[activePlanVariant];
+ if(item.editPlans.length&&!confirm('Удалить вариант и его планировки после сохранения проекта?'))return;
+ for(let f of item.newPlans)URL.revokeObjectURL(f.preview);
+ planVariants.splice(activePlanVariant,1);activePlanVariant=Math.min(activePlanVariant,planVariants.length-1);
+ const v=planActive();editPlans=v.editPlans;newPlans=v.newPlans;
+ $('housesVariantTitle').value=v.title;$('housesVariantDescription').value=v.description;
+ planVariantTabs();preview();
+}
+function openForm(p){
+ currentId=p?.id||null;newFiles=[];const f=$('housesForm');f.reset();
+ for(const [k,v] of Object.entries(p||{}))if(f.elements.namedItem(k))f.elements.namedItem(k).value=v??'';
+ editImages=(p?.imageRows||[]).filter(i=>i.kind!=='floorplan').map(i=>({...i}));
+ const variants=p?.variants?.length?p.variants:[{id:null,title:'Основной вариант',description:''}];
+ planVariants=variants.map(v=>({id:v.id||null,title:v.title,description:v.description||'',editPlans:(p?.imageRows||[]).filter(i=>i.kind==='floorplan'&&(i.variant_id===v.id||!i.variant_id&&!v.id)).map(i=>({...i})),newPlans:[]}));
+ // Preserve unmatched legacy drawings in the initial alternative.
+ const legacy=(p?.imageRows||[]).filter(i=>i.kind==='floorplan'&&!i.variant_id);
+ if(legacy.length&&planVariants[0]&&planVariants[0].id)planVariants[0].editPlans.push(...legacy.map(i=>({...i})));
+ activePlanVariant=0;editPlans=planVariants[0].editPlans;newPlans=planVariants[0].newPlans;
+ $('housesVariantTitle').value=planVariants[0].title;$('housesVariantDescription').value=planVariants[0].description;
+ planVariantTabs();planStatus('Планировки сохраняются вместе с проектом.');
+ $('housesAdminList').classList.add('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.add('hidden');
+ f.classList.remove('hidden');$('housesModalTitle').textContent=p?'Редактировать проект':'Добавить проект';preview();
+}
+function closeForm(){planVariants=[];activePlanVariant=0;$('housesForm').classList.add('hidden');$('housesAdminList').classList.remove('hidden');$('housesAdminModal').querySelector('.houses-admin-actions').classList.remove('hidden');$('housesModalTitle').textContent='Проекты домов';newFiles=[];newPlans=[];planStatus('');adminList()}
 function preview(){let all=[...editImages.map(x=>({url:x.url})),...newFiles.map(x=>({url:x.preview}))];$('housesImagePreview').innerHTML=all.map((p,i)=>`<div class="houses-preview"><img src="${esc(p.url)}" alt="Фото"><b>${i===0?'★ Главное фото':''}</b><button type="button" data-main="${i}">Главное ↑</button><button type="button" data-remove="${i}">Удалить ✕</button></div>`).join('');
 let plans=[...editPlans.map(x=>({url:x.url})),...newPlans.map(x=>({url:x.preview}))];$('housesPlanPreview').innerHTML=plans.map((x,i)=>`<div class="houses-preview houses-plan-preview"><img src="${esc(x.url)}" alt="Планировка этажа ${i+1}"><b>Этаж ${i+1}</b><button type="button" data-plan-remove="${i}">Удалить ✕</button></div>`).join('')||'<span class="houses-plan-empty">Планировок пока нет</span>'}
 function filesAdd(files){for(let f of files){if(!['image/jpeg','image/png','image/webp'].includes(f.type)){alert('Допустимы JPG, PNG, WebP: '+f.name);continue}if(f.size>10*1024*1024){alert('Максимум 10 МБ: '+f.name);continue}newFiles.push({file:f,preview:URL.createObjectURL(f)})}preview()}
@@ -49,76 +100,45 @@ function planFilesAdd(files){
 }
 async function upload(projectId,file){let ext=(file.name.split('.').pop()||'jpg').toLowerCase();let path=projectId+'/'+crypto.randomUUID()+'.'+ext;let {error:e}=await sb.storage.from('house-images').upload(path,file,{contentType:file.type,upsert:false});if(e)error(e);return path}
 async function saveProject(e){
- e.preventDefault();
- if(!isAdmin)return;
- const btn=$('housesForm').querySelector('[type=submit]');
- btn.disabled=true;btn.textContent='Сохраняем…';
- let newlyUploaded=[];
+ e.preventDefault();if(!isAdmin)return;
+ const btn=$('housesForm').querySelector('[type=submit]');btn.disabled=true;btn.textContent='Сохраняем…';
+ planRemember();
  try{
+  if(planVariants.some(v=>!v.title.trim()))throw new Error('Укажите название каждого варианта планировки');
   const fd=new FormData(e.target),p=Object.fromEntries(fd.entries()),row=toDB(p);
-  let id=currentId;
-  if(!id){
-   const {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();
-   if(e)error(e);id=data.id;
-  }
-  // Upload images first. An existing project's fields and old files remain intact if upload fails.
-  const pending=[];
-  for(const [kind,files] of [['photo',newFiles],['floorplan',newPlans]]){
-   for(const entry of files){
-    if(kind==='floorplan')planStatus('Загружаем «'+entry.file.name+'»…');
-    const storagePath=await upload(id,entry.file);
-    newlyUploaded.push(storagePath);
-    pending.push({kind,storage_path:storagePath});
-   }
+  let id=currentId,created=false;
+  if(!id){const {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();if(e)error(e);id=data.id;created=true}
+  // Persist variant names before attaching their images; never remove existing images on upload failure.
+  for(let i=0;i<planVariants.length;i++){
+   const v=planVariants[i],payload={project_id:id,title:v.title.trim(),description:v.description||null,sort_order:i};
+   if(v.id){const {error:e}=await sb.from('house_plan_variants').update(payload).eq('id',v.id);if(e)error(e)}
+   else{const {data,error:e}=await sb.from('house_plan_variants').insert(payload).select('id').single();if(e)error(e);v.id=data.id}
   }
   let order=0;
-  for(const im of editImages){
-   const {error:e}=await sb.from('project_images').update({kind:'photo',sort_order:order++}).eq('id',im.id);
-   if(e)error(e);
+  for(const im of editImages){const {error:e}=await sb.from('project_images').update({kind:'photo',sort_order:order++}).eq('id',im.id);if(e)error(e)}
+  for(const entry of newFiles){const path=await upload(id,entry.file);const {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:path,kind:'photo',sort_order:order++});if(e)error(e)}
+  for(const v of planVariants){
+   let floor=0;
+   for(const im of v.editPlans){const {error:e}=await sb.from('project_images').update({kind:'floorplan',variant_id:v.id,sort_order:floor++}).eq('id',im.id);if(e)error(e)}
+   for(const entry of v.newPlans){
+    planStatus('Загружаем «'+entry.file.name+'»…');
+    const path=await upload(id,entry.file);
+    const {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:path,kind:'floorplan',variant_id:v.id,sort_order:floor++});
+    if(e)error(e)
+   }
   }
-  for(const im of pending.filter(x=>x.kind==='photo')){
-   const {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:im.storage_path,kind:'photo',sort_order:order++});
-   if(e)error(e);im.inserted=true;
-  }
-  let floor=0;
-  for(const im of editPlans){
-   const {error:e}=await sb.from('project_images').update({kind:'floorplan',sort_order:floor++}).eq('id',im.id);
-   if(e)error(e);
-  }
-  for(const im of pending.filter(x=>x.kind==='floorplan')){
-   const {error:e}=await sb.from('project_images').insert({project_id:id,storage_path:im.storage_path,kind:'floorplan',sort_order:floor++});
-   if(e)error(e);im.inserted=true;
-  }
-  // Commit changes to existing project after successful upload and metadata writes.
-  if(currentId){
-   const {error:e}=await sb.from('house_projects').update(row).eq('id',id);
-   if(e)error(e);
-  }
-  const old=houses.find(x=>x.id===id)?.imageRows||[];
-  const keep=new Set([...editImages,...editPlans].map(x=>x.storage_path));
-  for(const im of old){
-   if(keep.has(im.storage_path))continue;
-   const {error:e}=await sb.from('project_images').delete().eq('id',im.id);
-   if(e)throw e;
-   const {error:se}=await sb.storage.from('house-images').remove([im.storage_path]);
-   if(se)console.warn('Old image cleanup failed',se);
-  }
-  newFiles.forEach(x=>URL.revokeObjectURL(x.preview));
-  newPlans.forEach(x=>URL.revokeObjectURL(x.preview));
-  newlyUploaded=[];
-  planStatus('Планировки сохранены в облаке.');
-  closeForm();
-  await load();
-  alert('Проект и планировки сохранены!');
- }catch(err){
-  console.error('Save house project failed',err);
-  // Don't delete freshly uploaded files if database metadata already references them.
-  // They may be reachable after a partial network failure; prefer an orphan to data loss.
-  planStatus('Не удалось сохранить: '+(err.message||String(err))+'. Повторите сохранение.',true);
-  alert('Ошибка сохранения проекта/планировок: '+(err.message||String(err)));
- }finally{
-  btn.disabled=false;btn.textContent='Сохранить проект';
- }
+  if(!created){const {error:e}=await sb.from('house_projects').update(row).eq('id',id);if(e)error(e)}
+  const original=houses.find(x=>x.id===id);
+  const old=original?.imageRows||[];
+  const keep=new Set([...editImages,...planVariants.flatMap(v=>v.editPlans)].map(x=>x.storage_path));
+  // Delete old image records only once all new metadata and uploads succeeded.
+  for(const im of old){if(keep.has(im.storage_path))continue;const {error:e}=await sb.from('project_images').delete().eq('id',im.id);if(e)error(e);const {error:se}=await sb.storage.from('house-images').remove([im.storage_path]);if(se)console.warn('Old file cleanup',se)}
+  const retained=new Set(planVariants.map(v=>v.id));
+  for(const v of original?.variants||[]){if(retained.has(v.id))continue;const {error:e}=await sb.from('house_plan_variants').delete().eq('id',v.id);if(e)error(e)}
+  for(const entry of [...newFiles,...planVariants.flatMap(v=>v.newPlans)])URL.revokeObjectURL(entry.preview);
+  planStatus('Варианты сохранены.');closeForm();await load();alert('Проект и варианты планировок сохранены!');
+ }catch(err){console.error('Save house project',err);planStatus('Ошибка: '+(err.message||String(err)),true);alert('Ошибка сохранения: '+(err.message||String(err)))}
+ finally{btn.disabled=false;btn.textContent='Сохранить проект'}
 }
 async function importSeed(){if(!isAdmin)return;if(houses.length&&!confirm('В базе уже есть проекты. Импорт может создать дубликаты. Продолжить?'))return;if(!confirm('Загрузить исходные проекты и их изображения в Supabase? Это может занять несколько минут.'))return;let b=$('housesSeedImport');b.disabled=true;let ok=0,failed=[];for(let p of SEED){b.textContent='Импорт '+(ok+1)+'/'+SEED.length+' · '+p.name;try{let row=toDB({...p,status:'hidden'});let {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();if(e)error(e);let files=(p.images||p.photo?.split(',')||[]).filter(Boolean);let order=0;for(let name of files){try{let path='assets/images/'+name.replace(/^images\//,'');let res=await fetch(encodeURI(path));if(!res.ok)throw Error('Нет файла '+path);let blob=await res.blob();let mime=blob.type||({'png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','webp':'image/webp'}[name.split('.').pop().toLowerCase()]||'');if(!['image/png','image/jpeg','image/webp'].includes(mime))continue;let file=new File([blob],name.split('/').pop(),{type:mime});if(file.size>10*1024*1024)continue;let sp=await upload(data.id,file);let {error:ie}=await sb.from('project_images').insert({project_id:data.id,storage_path:sp,sort_order:order++});if(ie)error(ie)}catch(imErr){failed.push(p.name+': '+imErr.message)}}ok++}catch(err){failed.push(p.name+': '+err.message)}}b.disabled=false;b.textContent='⇧ Загрузить исходные проекты';await load();alert('Импортировано проектов: '+ok+'. Созданы как черновики. Ошибок изображений/проектов: '+failed.length+(failed.length?'\n'+failed.slice(0,10).join('\n'):''))}
 function gallery(p){hdOpen(p)}
@@ -465,6 +485,6 @@ function hcPrint(){
  w.document.open();w.document.write(html);w.document.close();w.focus();
 }
 
-async function init(){const header=$('panelHouses').querySelector('.houses-header');const hcButton=document.createElement('button');hcButton.id='hcOpen';hcButton.className='hc-open';hcButton.type='button';hcButton.textContent='Создать единое КП · 0';hcButton.disabled=true;hcButton.onclick=hcOpen;header.appendChild(hcButton);document.addEventListener('click',hcInteraction);document.addEventListener('keydown',hcKey);const grid=$('housesGrid');grid.addEventListener('click',hdGridClick,true);grid.addEventListener('keydown',hdGridKey,true);document.addEventListener('click',hdEvents);document.addEventListener('keydown',hdKeys);window.addEventListener('hub:access-revoked',hdClose);if(!window.supabase){alert('Не загрузилась библиотека Supabase. Проверь подключение к интернету.');return}sb=window.hubSupabaseClient(SUPABASE_URL,KEY);authDialog=$('hub5AuthDialog');$('hub5AuthButton').onclick=async()=>{if(session){await sb.auth.signOut();await refreshAuth()}else modalAuth()};$('hub5AuthForm').addEventListener('submit',e=>{e.preventDefault();login()});$('hub5Cancel').onclick=()=>authDialog.close();document.querySelectorAll('#hubTopnav button[data-go="projects"]').forEach(btn=>btn.addEventListener('click',e=>{e.stopImmediatePropagation();document.querySelectorAll('#hubTopnav button[data-go]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');showPanel('panelHouses');render()},true));['housesSearch','housesTech','housesBeds','housesFloors','housesAreaMax','housesFinish'].forEach(id=>$(id).addEventListener('input',render));$('housesReset').onclick=()=>{['housesSearch','housesTech','housesBeds','housesFloors','housesAreaMax'].forEach(id=>$(id).value='');$('housesFinish').value='warm';render()};$('housesGrid').onclick=e=>{let b=e.target.closest('[data-house-pick]');if(b){let p=houses.find(x=>x.id===b.dataset.housePick);if(p)toggle(p)}let im=e.target.closest('[data-house-gallery]');if(im){let p=houses.find(x=>x.id===im.dataset.houseGallery);if(p)gallery(p)}};$('housesAdminOpen').onclick=()=>{if(!isAdmin)return;$('housesAdminModal').classList.remove('hidden');adminList()};$('housesAdminClose').onclick=()=>{$('housesAdminModal').classList.add('hidden');closeForm()};$('housesNew').onclick=()=>openForm();$('housesCancel').onclick=closeForm;$('housesForm').onsubmit=saveProject;$('housesSeedImport').style.display='none';$('housesSeedImport').onclick=importSeed;window.addEventListener('hub:access-granted',()=>{refreshAuth()});$('housesPhotoZip').onchange=e=>importPhotosZip(e.target.files[0]);$('housesAdminList').onclick=async e=>{let b=e.target.closest('button');if(!b||!isAdmin)return;let id=b.dataset.edit||b.dataset.toggle||b.dataset.del,p=houses.find(x=>x.id===id);if(!p)return;if(b.dataset.edit)return openForm(p);try{if(b.dataset.toggle){let {error:e}=await sb.from('house_projects').update({is_published:p.status!=='published'}).eq('id',id);if(e)error(e)}else if(b.dataset.del&&confirm('Удалить проект «'+p.name+'»?')){let {error:e}=await sb.from('house_projects').delete().eq('id',id);if(e)error(e);let paths=(p.imageRows||[]).map(i=>i.storage_path);if(paths.length)await sb.storage.from('house-images').remove(paths)}await load()}catch(e){alert(e.message)}};$('housesImages').onchange=e=>{filesAdd(e.target.files);e.target.value=''};$('housesPlans').onchange=e=>{planFilesAdd(e.target.files);e.target.value=''};$('housesPlanPreview').onclick=e=>{let b=e.target.closest('[data-plan-remove]');if(!b)return;let i=Number(b.dataset.planRemove),all=[...editPlans.map(x=>({old:x})),...newPlans.map(x=>({fresh:x}))],removed=all.splice(i,1)[0];if(removed?.fresh)URL.revokeObjectURL(removed.fresh.preview);editPlans=all.filter(x=>x.old).map(x=>x.old);newPlans=all.filter(x=>x.fresh).map(x=>x.fresh);preview()};let drop=$('housesDrop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');filesAdd(e.dataTransfer.files)};$('housesImagePreview').onclick=e=>{let b=e.target.closest('button');if(!b)return;let i=Number(b.dataset.main??b.dataset.remove),all=[...editImages.map(x=>({old:x})),...newFiles.map(x=>({fresh:x}))];if(b.dataset.remove!==undefined)all.splice(i,1);else if(b.dataset.main!==undefined)all.unshift(all.splice(i,1)[0]);editImages=all.filter(x=>x.old).map(x=>x.old);newFiles=all.filter(x=>x.fresh).map(x=>x.fresh);preview()};$('housesExport').onclick=()=>{let blob=new Blob([JSON.stringify(houses.map(p=>({...p,images:[],imageRows:[]})),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hub-projects-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('housesImport').closest('label').style.display='none';$('housesAdminModal').querySelector('.houses-admin-note').textContent='Облачный режим Supabase. Изменения видны всем авторизованным агентам. Публикация доступна только администратору.';await refreshAuth()}
+async function init(){const header=$('panelHouses').querySelector('.houses-header');const hcButton=document.createElement('button');hcButton.id='hcOpen';hcButton.className='hc-open';hcButton.type='button';hcButton.textContent='Создать единое КП · 0';hcButton.disabled=true;hcButton.onclick=hcOpen;header.appendChild(hcButton);document.addEventListener('click',hcInteraction);document.addEventListener('keydown',hcKey);const grid=$('housesGrid');grid.addEventListener('click',hdGridClick,true);grid.addEventListener('keydown',hdGridKey,true);document.addEventListener('click',hdEvents);document.addEventListener('keydown',hdKeys);window.addEventListener('hub:access-revoked',hdClose);if(!window.supabase){alert('Не загрузилась библиотека Supabase. Проверь подключение к интернету.');return}sb=window.hubSupabaseClient(SUPABASE_URL,KEY);authDialog=$('hub5AuthDialog');$('hub5AuthButton').onclick=async()=>{if(session){await sb.auth.signOut();await refreshAuth()}else modalAuth()};$('hub5AuthForm').addEventListener('submit',e=>{e.preventDefault();login()});$('hub5Cancel').onclick=()=>authDialog.close();document.querySelectorAll('#hubTopnav button[data-go="projects"]').forEach(btn=>btn.addEventListener('click',e=>{e.stopImmediatePropagation();document.querySelectorAll('#hubTopnav button[data-go]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');showPanel('panelHouses');render()},true));['housesSearch','housesTech','housesBeds','housesFloors','housesAreaMax','housesFinish'].forEach(id=>$(id).addEventListener('input',render));$('housesReset').onclick=()=>{['housesSearch','housesTech','housesBeds','housesFloors','housesAreaMax'].forEach(id=>$(id).value='');$('housesFinish').value='warm';render()};$('housesGrid').onclick=e=>{let b=e.target.closest('[data-house-pick]');if(b){let p=houses.find(x=>x.id===b.dataset.housePick);if(p)toggle(p)}let im=e.target.closest('[data-house-gallery]');if(im){let p=houses.find(x=>x.id===im.dataset.houseGallery);if(p)gallery(p)}};$('housesAdminOpen').onclick=()=>{if(!isAdmin)return;$('housesAdminModal').classList.remove('hidden');adminList()};$('housesAdminClose').onclick=()=>{$('housesAdminModal').classList.add('hidden');closeForm()};$('housesNew').onclick=()=>openForm();$('housesCancel').onclick=closeForm;$('housesForm').onsubmit=saveProject;$('housesSeedImport').style.display='none';$('housesSeedImport').onclick=importSeed;window.addEventListener('hub:access-granted',()=>{refreshAuth()});$('housesPhotoZip').onchange=e=>importPhotosZip(e.target.files[0]);$('housesAdminList').onclick=async e=>{let b=e.target.closest('button');if(!b||!isAdmin)return;let id=b.dataset.edit||b.dataset.toggle||b.dataset.del,p=houses.find(x=>x.id===id);if(!p)return;if(b.dataset.edit)return openForm(p);try{if(b.dataset.toggle){let {error:e}=await sb.from('house_projects').update({is_published:p.status!=='published'}).eq('id',id);if(e)error(e)}else if(b.dataset.del&&confirm('Удалить проект «'+p.name+'»?')){let {error:e}=await sb.from('house_projects').delete().eq('id',id);if(e)error(e);let paths=(p.imageRows||[]).map(i=>i.storage_path);if(paths.length)await sb.storage.from('house-images').remove(paths)}await load()}catch(e){alert(e.message)}};$('housesImages').onchange=e=>{filesAdd(e.target.files);e.target.value=''};$('housesPlans').onchange=e=>{planFilesAdd(e.target.files);e.target.value=''};$('housesVariantAdd').onclick=planVariantAdd;$('housesVariantRemove').onclick=planVariantRemove;$('housesVariantTabs').onclick=e=>{const b=e.target.closest('[data-variant-tab]');if(b)planSetActive(Number(b.dataset.variantTab))};$('housesVariantTitle').oninput=e=>{const v=planActive();if(v)v.title=e.target.value;planVariantTabs()};$('housesVariantDescription').oninput=e=>{const v=planActive();if(v)v.description=e.target.value};$('housesPlanPreview').onclick=e=>{let b=e.target.closest('[data-plan-remove]');if(!b)return;let i=Number(b.dataset.planRemove),all=[...editPlans.map(x=>({old:x})),...newPlans.map(x=>({fresh:x}))],removed=all.splice(i,1)[0];if(removed?.fresh)URL.revokeObjectURL(removed.fresh.preview);editPlans=all.filter(x=>x.old).map(x=>x.old);newPlans=all.filter(x=>x.fresh).map(x=>x.fresh);preview()};let drop=$('housesDrop');drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');filesAdd(e.dataTransfer.files)};$('housesImagePreview').onclick=e=>{let b=e.target.closest('button');if(!b)return;let i=Number(b.dataset.main??b.dataset.remove),all=[...editImages.map(x=>({old:x})),...newFiles.map(x=>({fresh:x}))];if(b.dataset.remove!==undefined)all.splice(i,1);else if(b.dataset.main!==undefined)all.unshift(all.splice(i,1)[0]);editImages=all.filter(x=>x.old).map(x=>x.old);newFiles=all.filter(x=>x.fresh).map(x=>x.fresh);preview()};$('housesExport').onclick=()=>{let blob=new Blob([JSON.stringify(houses.map(p=>({...p,images:[],imageRows:[]})),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hub-projects-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('housesImport').closest('label').style.display='none';$('housesAdminModal').querySelector('.houses-admin-note').textContent='Облачный режим Supabase. Изменения видны всем авторизованным агентам. Публикация доступна только администратору.';await refreshAuth()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
