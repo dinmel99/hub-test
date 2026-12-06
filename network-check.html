@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверка сети · ED e M HUB</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Arial,sans-serif;color:#1e303c;background:#f3f5f7}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px}.panel{max-width:760px;margin:0 auto;background:white;border-radius:24px;padding:28px;box-shadow:0 12px 40px #122c3c14}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;color:#d96e00}.head{display:flex;align-items:start;justify-content:space-between;gap:14px}.logo{font-weight:900;font-size:19px}.logo b{color:#ff8001}
+h1{font-size:clamp(26px,4vw,37px);letter-spacing:-.04em;margin:18px 0 9px}p{color:#667884;line-height:1.6;font-size:14px}
+button{background:#ff8001;color:white;border:0;border-radius:12px;padding:13px 19px;font-weight:800;cursor:pointer;font-size:14px}button:disabled{opacity:.5;cursor:wait}
+.test{border:1px solid #e5eaf0;border-radius:13px;padding:15px;display:flex;align-items:start;gap:13px;margin-top:10px}
+.status{background:#eef1f4;color:#55636c;border-radius:30px;padding:5px 9px;font-size:11px;font-weight:800;min-width:82px;text-align:center}
+.test.ok .status{background:#e9f6ed;color:#1e7e47}.test.error .status{background:#fff0e8;color:#b94716}.test.pending .status{background:#eef3ff;color:#395ab1}
+.test strong{font-size:14px}.test small{display:block;color:#73828c;margin-top:4px;line-height:1.45;overflow-wrap:anywhere}
+#report{border-radius:12px;background:#f5f7f9;padding:14px;white-space:pre-wrap;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;margin-top:20px;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:21px}.secondary{background:#eff2f5;color:#384d5b}
+.note{margin:20px 0 0;color:#6d7d86;font-size:12px}
+a{color:#b45a00}
+@media(max-width:500px){.panel{padding:18px;border-radius:15px}.test{padding:12px}}
+</style></head><body><main class="panel">
+<div class="head"><div class="logo">ED <b>e</b> M HUB</div><span class="eyebrow">ДИАГНОСТИКА ДОСТУПА</span></div>
+<h1>Почему ХАБ не открывается без VPN?</h1>
+<p>Отключите VPN и нажмите «Проверить». Страница проверит доступность публичных сетевых адресов, которые использует ХАБ. Пароли и данные аккаунта не запрашиваются и никуда не отправляются.</p>
+<div class="actions"><button id="run" type="button">Проверить подключения</button><button id="copy" class="secondary" type="button">Копировать результат</button><a href="./" style="align-self:center;font-size:13px">Вернуться в ХАБ</a></div>
+<div id="checks" aria-live="polite"></div><div id="report" role="status">Проверка ещё не проводилась.</div>
+<p class="note">Важно: зелёный статус означает сетевую доступность адреса, а не успешный вход или права доступа. Запросы выполняются из текущего браузера и сети. Результат может отличаться у другого провайдера.</p>
+</main><script>
+(()=>{
+'use strict';
+const targets=[
+ {name:'GitHub Pages — интерфейс',detail:'dinmel99.github.io',url:new URL('./assets/css/core.css',location.href).href},
+ {name:'Supabase — вход и данные',detail:'vnkxhmvjsgaogxwpwgla.supabase.co',url:'https://vnkxhmvjsgaogxwpwgla.supabase.co/auth/v1/health'},
+ {name:'Supabase Storage — изображения',detail:'vnkxhmvjsgaogxwpwgla.supabase.co',url:'https://vnkxhmvjsgaogxwpwgla.supabase.co/storage/v1/'},
+ {name:'jsDelivr — библиотека Supabase',detail:'cdn.jsdelivr.net',url:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'},
+ {name:'unpkg — библиотека карт',detail:'unpkg.com',url:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'},
+ {name:'Google Fonts — шрифты',detail:'fonts.googleapis.com',url:'https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap'}
+];
+const $=id=>document.getElementById(id),results=[];
+function render(){ $('checks').innerHTML=targets.map((t,i)=>'<div class="test '+(results[i]?.state||'')+'"><span class="status">'+(results[i]?.label||'Не проверено')+'</span><div><strong>'+t.name+'</strong><small>'+t.detail+(results[i]?.ms!=null?' · '+results[i].ms+' мс':'')+(results[i]?.why?' · '+results[i].why:'')+'</small></div></div>').join('');$('report').textContent=results.length===targets.length&&results.every(Boolean)?summary():'Проверка продолжается…';}
+function summary(){const ok=results.filter(x=>x.state==='ok').length;return 'Диагностика ХАБа (без сведений об аккаунте)\n'+new Date().toLocaleString('ru-RU')+'\n'+targets.map((t,i)=>(results[i].state==='ok'?'OK':'FAIL')+'  '+t.name+' ('+t.detail+')'+(results[i].ms!=null?' '+results[i].ms+'ms':'')).join('\n')+'\n\nДоступно: '+ok+' из '+targets.length+'.';}
+async function check(t){const start=performance.now();const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),9000);try{const url=new URL(t.url);url.searchParams.set('hub_network_test',Date.now().toString());await fetch(url.href,{method:'GET',mode:'no-cors',credentials:'omit',cache:'no-store',redirect:'follow',signal:controller.signal});return {state:'ok',label:'Доступно',ms:Math.round(performance.now()-start)}}catch(e){return {state:'error',label:'Ошибка',why:e.name==='AbortError'?'Тайм-аут 9 секунд':'Сетевая ошибка или блокировка',ms:Math.round(performance.now()-start)}}finally{clearTimeout(timeout)}}
+$('run').addEventListener('click',async()=>{$('run').disabled=true;results.length=0;targets.forEach(()=>results.push({state:'pending',label:'Проверяем'}));render();await Promise.all(targets.map(async(t,i)=>{results[i]=await check(t);render()}));$('run').disabled=false});
+$('copy').addEventListener('click',async()=>{const txt=results.every(Boolean)&&results.length===targets.length?summary():'Проверка не выполнена';try{await navigator.clipboard.writeText(txt);$('copy').textContent='Скопировано'}catch(e){const box=$('report');box.textContent=txt;const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(box);selection.removeAllRanges();selection.addRange(range)}});render();
+})();
+</script></body></html>
