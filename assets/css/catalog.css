@@ -61,3 +61,66 @@ body.hub-full-map-open{overflow:hidden!important}
 
 
 #panelHouses{background:#f7f8fa;overflow-y:auto}.houses-header{padding:28px 32px 18px;display:flex;justify-content:space-between;align-items:center;gap:16px}.houses-header h2,.houses-modal h2{font:800 28px Inter,Arial,sans-serif;letter-spacing:-.04em}.houses-header p{font-size:13px;color:#76838c;margin:8px 0 0}.houses-eyebrow{font-size:10px;color:#ff8001;font-weight:850;letter-spacing:.12em;margin-bottom:8px}.houses-admin-button{background:white;border:1px solid #e1e6ea;border-radius:12px;padding:12px 16px;font-weight:700}.houses-filters{display:flex;flex-wrap:wrap;gap:9px;padding:0 32px 16px}.houses-filters input,.houses-filters select,.houses-filters button{height:42px;border:1px solid #e0e5e9;background:white;border-radius:22px;padding:0 14px;color:#34434f;font:500 12px Inter,Arial,sans-serif;min-width:110px}.houses-filters #housesSearch{flex:2;min-width:250px}.houses-count{padding:0 32px 14px;color:#798791;font-size:12px}.houses-grid{padding:0 32px 32px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.house-card{background:white;border:1px solid #e8edf0;border-radius:16px;overflow:hidden}.house-card-image{aspect-ratio:1.55;position:relative;background:#edf2f4;display:grid;place-items:center;color:#87949c}.house-card-image img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;cursor:zoom-in}.house-card-images{position:absolute;bottom:10px;right:10px;background:#17212bd9;color:#fff;font-size:11px;border-radius:20px;padding:5px 10px}.house-card-body{padding:17px}.house-card-body h3{font-size:18px;font-weight:800;margin:5px 0}.house-contractor{font-size:11px;color:#75838c}.house-features{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.house-features span{font-size:11px;border-radius:7px;background:#f1f5f7;padding:5px 8px;color:#4c5a63}.house-price{font-weight:800;font-size:16px;margin:10px 0;color:#1e2931}.house-price small{font-size:10px;color:#88949d;font-weight:500}.house-pick{border:1px solid #ff8001;background:#fff7ee;color:#b85d00;padding:11px 12px;border-radius:10px;font-weight:800;width:100%}.house-pick.active{background:#1e8a54;color:white;border-color:#1e8a54}.houses-modal{position:fixed;inset:0;background:#101c27a6;z-index:12000;display:flex;justify-content:center;align-items:center;padding:20px}.houses-modal-body{width:min(940px,100%);max-height:92vh;overflow-y:auto;background:white;border-radius:18px;padding:24px}.houses-modal-head{display:flex;justify-content:space-between;align-items:start}.houses-modal-head>button{background:#f1f3f5;border:0;border-radius:10px;padding:10px 13px}.houses-admin-note{margin:14px 0;background:#fff7eb;border:1px solid #ffdfb8;border-radius:9px;padding:12px;font-size:12px;line-height:1.5}.houses-admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}.houses-admin-actions button,.houses-import,.houses-form-actions button{border:1px solid #dce3e7;border-radius:9px;padding:10px 13px;background:white;font-weight:700;font-size:12px;cursor:pointer}.houses-primary{background:#ff8001!important;border-color:#ff8001!important;color:white!important}.houses-admin-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f2;font-size:13px}.houses-admin-row strong{flex:1}.houses-admin-row small{color:#8b96a0}.houses-admin-row button{border:1px solid #e2e7ea;border-radius:8px;background:#fff;padding:7px 9px;font-size:11px}.houses-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.houses-form-grid label,.houses-long{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#60707b;font-weight:700}.houses-form-grid input,.houses-form-grid select,.houses-long textarea{padding:10px;border:1px solid #dfe5e9;border-radius:8px;font:500 13px Inter,Arial,sans-serif;width:100%}.houses-long{margin-top:13px}.houses-drop{margin-top:15px;padding:24px;border:2px dashed #cad5dc;border-radius:13px;text-align:center;color:#596b76;font-size:13px}.houses-drop.drag{border-color:#ff8001;background:#fff8ef}.houses-drop label{color:#017ab3;cursor:pointer;text-decoration:underline}.houses-drop small{display:block;margin-top:8px;color:#89969f}.houses-image-preview{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.houses-preview{width:110px;position:relative;border:1px solid #e0e6e9;border-radius:9px;overflow:hidden}.houses-preview img{width:100%;height:80px;object-fit:cover}.houses-preview button{border:0;background:white;font-size:10px;padding:5px;width:100%;cursor:pointer}.houses-preview b{display:block;font-size:9px;padding:3px;color:#b65d00}.houses-form-actions{display:flex;justify-content:end;gap:10px;margin-top:16px}@media(max-width:1000px){.houses-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.houses-header,.houses-filters,.houses-count{padding-left:14px;padding-right:14px}.houses-grid{padding:0 14px 20px;grid-template-columns:1fr}.houses-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Compact project editor: no overlong full-form grid. */
+#housesAdminModal .houses-modal-body{width:min(1120px,calc(100vw - 32px));max-height:min(94dvh,980px);padding:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 24px 70px rgba(12,29,41,.22);border-radius:22px}
+#housesAdminModal .houses-modal-head{position:sticky;top:0;z-index:20;align-items:center;background:#fff;padding:20px 26px 16px;border-bottom:1px solid #e9eef1}
+#housesAdminModal .houses-modal-head h2{font-size:23px;margin:0}
+#housesAdminModal .houses-admin-note,#housesAdminModal .houses-admin-actions,#housesAdminModal #housesAdminList{margin-left:24px;margin-right:24px}
+#housesAdminModal .houses-admin-note{margin-top:18px}
+#housesForm.houses-editor-form{min-width:0;padding:0;display:flex;flex-direction:column}
+#housesForm.houses-editor-form.hidden{display:none!important}
+#housesForm .houses-editor-tabs{position:sticky;top:77px;z-index:19;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:thin;background:#fff;border-bottom:1px solid #e6ecef;padding:9px 24px 0}
+#housesForm .houses-editor-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:46px;padding:10px 13px;border:0;border-bottom:3px solid transparent;background:transparent;color:#657681;font:750 12px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+#housesForm .houses-editor-tabs button.active{color:#cf6500;border-bottom-color:#ff8001;background:linear-gradient(180deg,#fff5e9,transparent);border-radius:9px 9px 0 0}
+#housesForm .houses-editor-tabs button:hover{color:#c76800}
+#housesForm .houses-editor-tabs button span{font-size:19px;line-height:1}
+#housesForm .houses-editor-tabs button em{font-style:normal;font-size:10px;min-width:19px;height:19px;display:inline-grid;place-items:center;color:#a15b12;background:#fff0df;border-radius:50%}
+#housesForm .houses-editor-content{padding:24px;min-height:320px}
+#housesForm .houses-editor-panel[hidden]{display:none!important}
+#housesForm .houses-editor-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,.88fr);gap:16px;align-items:start}
+#housesForm .houses-editor-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+#housesForm .houses-editor-card{border:1px solid #e3e9ee;background:#fff;border-radius:17px;padding:19px 20px;min-width:0;box-shadow:0 1px 2px rgba(27,47,59,.025)}
+#housesForm .houses-editor-card+.houses-editor-card{margin-top:15px}
+#housesForm .houses-editor-stack .houses-editor-card+.houses-editor-card{margin-top:0}
+#housesForm .houses-editor-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+#housesForm .houses-editor-card h3{font:800 17px Inter,Arial,sans-serif;letter-spacing:-.025em;margin:0 0 5px;color:#25343e}
+#housesForm .houses-editor-card h4{font:750 13px Inter,Arial,sans-serif;color:#3e5360;margin:0 0 9px}
+#housesForm .houses-editor-card p{font-size:12px;line-height:1.55;color:#7a8993;margin:0}
+#housesForm .houses-editor-fields{display:grid;gap:13px;align-items:start}
+#housesForm .houses-editor-fields+.houses-editor-fields{margin-top:15px}
+#housesForm .houses-editor-fields-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#housesForm .houses-editor-fields-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+#housesForm .houses-editor-fields label,#housesForm .houses-editor-card>label,#housesForm .houses-editor-textarea{display:block;margin:0;color:#60707b;font-size:11px;font-weight:750;min-width:0}
+#housesForm .houses-editor-fields label input,#housesForm .houses-editor-fields label select,#housesForm .houses-editor-fields label textarea,#housesForm .houses-editor-card>label input,#housesForm .houses-editor-card>label select,#housesForm .houses-editor-textarea textarea{width:100%;margin-top:6px;border:1px solid #dce4e9;border-radius:10px;padding:11px 12px;background:#fff;color:#243640;font:550 13px Inter,Arial,sans-serif;min-height:42px}
+#housesForm .houses-editor-textarea textarea{min-height:118px;resize:vertical}
+#housesForm .houses-editor-fields label input:focus,#housesForm .houses-editor-fields label select:focus,#housesForm .houses-editor-fields label textarea:focus,#housesForm .houses-editor-card>label input:focus,#housesForm .houses-editor-card>label select:focus,#housesForm .houses-editor-textarea textarea:focus{outline:2px solid #ffd5a7;outline-offset:1px;border-color:#ff8001}
+#housesForm .houses-required{color:#e46a00}
+#housesForm .houses-optional{color:#9daab1;font-weight:500}
+#housesForm .houses-editor-summary{border:1px solid #f7dfc8;background:linear-gradient(130deg,#fff3e7,#fffbf7);border-radius:17px;padding:19px;display:flex;align-items:center;gap:14px}
+#housesForm .houses-summary-icon{display:grid;place-items:center;color:#c66508;background:#fff;border:1px solid #ffe2c3;border-radius:13px;font-size:24px;width:46px;height:46px;flex:none}
+#housesForm .houses-editor-summary strong{display:block;font:800 15px Inter,Arial,sans-serif;color:#25343e;margin-bottom:4px}
+#housesForm .houses-editor-summary p{font-size:11px;line-height:1.5;color:#75818a;margin:0}
+#housesForm .houses-editor-tips{background:#fbfcfd}
+#housesForm .houses-editor-tips p{line-height:1.75}
+#housesForm .houses-editor-count{background:#eef2f4;color:#50616c;border-radius:20px;padding:6px 10px;font:750 11px Inter,Arial,sans-serif;white-space:nowrap}
+#housesForm .houses-multi-grid{display:block}
+#housesForm .houses-multi-group{border:0;border-bottom:1px solid #edf1f4;border-radius:0;padding:8px 0 15px;margin-bottom:10px;background:transparent}
+#housesForm .houses-multi-group:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+#housesForm .houses-multi-group-name{font:800 11px Inter,Arial,sans-serif;color:#a45b18;margin-bottom:10px}
+#housesForm .houses-multi-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#housesForm .houses-multi-option{min-width:0;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;gap:9px!important;min-height:44px;margin:0!important;padding:9px 10px!important;border:1px solid #e0e7eb;border-radius:10px;background:#fff;cursor:pointer}
+#housesForm .houses-multi-option:has(input:checked){background:#fff2e6;border-color:#ff8001}
+#housesForm .houses-multi-option span{font:700 11px/1.3 Inter,Arial,sans-serif;overflow-wrap:anywhere;order:0;flex:1}
+#housesForm .houses-multi-option input{order:1;accent-color:#ff8001;flex:none;width:16px!important;height:16px!important}
+#housesForm .houses-editor-price-group{padding:12px 0;border-top:1px solid #ebeff2}
+#housesForm .houses-editor-price-group:first-of-type{border-top:0}
+#housesForm .houses-editor-footer{position:sticky;bottom:0;z-index:20;background:#fff;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:14px 24px;border-top:1px solid #e6ecef;margin:0}
+#housesForm .houses-editor-footer .houses-editor-footnote{margin-right:auto;color:#82919b;font-size:11px}
+#housesForm .houses-editor-footer button{padding:11px 17px;border-radius:10px}
+#housesForm .houses-variants-admin{margin-top:15px}
+#housesForm #housesPlanStatus{margin:12px 4px;font-size:12px}
+#housesForm .houses-drop{padding:18px;margin-top:12px}
+@media(max-width:850px){#housesForm .houses-multi-items{grid-template-columns:repeat(3,minmax(0,1fr))}#housesForm .houses-editor-layout{grid-template-columns:1fr 260px}}
+@media(max-width:650px){#housesAdminModal{padding:0}#housesAdminModal .houses-modal-body{width:100%;height:100dvh;max-height:none;border-radius:0}#housesAdminModal .houses-modal-head{padding:14px 16px}#housesForm .houses-editor-tabs{top:68px;padding:5px 12px 0}#housesForm .houses-editor-content{padding:15px;min-height:0}#housesForm .houses-editor-layout{grid-template-columns:1fr}#housesForm .houses-editor-card{padding:15px}#housesForm .houses-multi-items{grid-template-columns:repeat(2,minmax(0,1fr))}#housesForm .houses-editor-fields-two{grid-template-columns:1fr}#housesForm .houses-editor-fields-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#housesForm .houses-editor-footer{padding:10px 12px;flex-wrap:wrap}#housesForm .houses-editor-footnote{display:none}}
