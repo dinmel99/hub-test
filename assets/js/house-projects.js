@@ -191,10 +191,10 @@ async function importPhotosZip(file){
 
 const hdCSS='.hd-overlay{position:fixed;inset:0;z-index:15000;background:#10202bca;display:grid;place-items:center;padding:16px}.hd-dialog{width:min(1000px,100%);max-height:95dvh;overflow:auto;border-radius:19px;background:#fff;color:#263540}.hd-head{position:sticky;top:0;background:#fff;z-index:2;padding:15px 22px;border-bottom:1px solid #e9eef1;display:flex;justify-content:space-between;align-items:center}.hd-head button,.hd-nav button{cursor:pointer;border:0;background:#f1f3f5;padding:10px 14px;border-radius:10px}.hd-main{padding:22px;display:grid;gap:18px}.hd-hero{height:380px;background:#f2f5f6;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative}.hd-hero img{width:100%;height:100%;object-fit:contain}.hd-nav{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none;padding:12px}.hd-nav button{pointer-events:auto}.hd-thumbs{display:flex;gap:8px;overflow-x:auto}.hd-thumbs button{height:70px;width:94px;flex:none;overflow:hidden;border:2px solid transparent;border-radius:8px;padding:0;cursor:pointer}.hd-thumbs button.active{border-color:#ff8001}.hd-thumbs img{width:100%;height:100%;object-fit:cover}.hd-facts,.hd-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.hd-facts div,.hd-prices div{background:#f5f7f8;border-radius:10px;padding:13px}.hd-facts small,.hd-prices small{display:block;color:#74838c;margin-bottom:5px}.hd-desc{white-space:pre-line;line-height:1.65}.hd-actions{display:flex;gap:10px;flex-wrap:wrap}.hd-actions button{border:0;background:#ff8001;color:#fff;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer}.hd-actions .secondary{background:#edf2f4;color:#273945}@media(max-width:650px){.hd-overlay{padding:0}.hd-dialog{height:100dvh;max-height:100dvh;border-radius:0}.hd-main{padding:14px}.hd-hero{height:270px}.hd-facts{grid-template-columns:repeat(2,1fr)}.hd-prices{grid-template-columns:1fr}}';
 const hdStyle=document.createElement('style');hdStyle.textContent=hdCSS;document.head.appendChild(hdStyle);
-let hdOverlay=null,hdIndex=0,hdFocus=null;
+let hdOverlay=null,hdIndex=0,hdFocus=null,hdVariantId=null;
 function hdPrice(value,area){return Number(value)>0&&Number(area)>0?'от '+Math.round(value*1000*area).toLocaleString('ru-RU')+' ₽':'По запросу'}
 function hdImages(p){return photoList(p).map(imgUrl).filter(x=>/^https?:\/\//i.test(x))}
-function hdPlans(p){return planList(p).map(imgUrl).filter(x=>/^https?:\/\//i.test(x))}
+function hdPlans(p,variantId){const variants=p.variants||[];if(variants.length){const v=variants.find(v=>v.id===variantId)||variants[0];return (v.plans||[]).map(imgUrl).filter(x=>/^https?:\/\//i.test(x))}return planList(p).map(imgUrl).filter(x=>/^https?:\/\//i.test(x))}
 
 hdStyle.textContent += '.hd-dialog{width:min(1240px,98vw)}.hd-main{padding:24px 32px}.hd-hero{height:min(70vh,720px);min-height:420px}.hd-hero img{object-fit:contain}.hd-thumbs button{width:135px;height:94px}.hd-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.hd-plan-grid figure{margin:0;background:#f6f8f9;padding:10px;border-radius:12px}.hd-plan-grid img{width:100%;height:340px;object-fit:contain}.hd-plan-grid figcaption{text-align:center;font-size:12px;color:#657581;padding:9px}.houses-plan-preview{width:180px}.houses-plan-preview img{height:140px;object-fit:contain}.houses-plan-empty{font-size:12px;color:#85939b;padding:10px}.houses-plan-drop{margin-top:18px;background:#f7faff;border-color:#b9d3e3}@media(max-width:650px){.hd-dialog{width:100vw}.hd-main{padding:14px}.hd-hero{height:370px;min-height:300px}.hd-plan-grid img{height:270px}}';
 
@@ -217,8 +217,9 @@ hdStyle.textContent += `
 .hd-thumbs button.active{border-color:#ff8001;outline:1px solid #ff8001;outline-offset:1px}
 @media(max-width:650px){.hd-dialog{width:100vw;border-radius:0}.hd-head{padding:16px}.hd-main{padding:0 12px 20px;gap:16px}.hd-hero{height:auto;min-height:0;aspect-ratio:4/3;border-radius:16px}.hd-thumbs{justify-content:flex-start}.hd-thumbs button{width:92px;height:66px}.hd-nav button{width:38px;height:38px;font-size:21px}}
 `;
+hdStyle.textContent+="\n.hd-variant-switch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}\n.hd-variant-switch button{cursor:pointer;border:1px solid #dfe6eb;border-radius:999px;background:#fff;color:#425460;padding:10px 14px;font-weight:650}\n.hd-variant-switch button.active{border-color:#ff8001;background:#fff2e4;color:#a55300}\n.hd-variant-desc{color:#647782;font-size:13px;line-height:1.55}\n";
 function hdMarkup(p){
- const pics=hdImages(p),plans=hdPlans(p),active=pics[hdIndex];
+ const pics=hdImages(p),plans=hdPlans(p,hdVariantId),active=pics[hdIndex];const variant=p.variants?.find(v=>v.id===hdVariantId)||p.variants?.[0];
  const facts=[['Площадь',p.area?p.area+' м²':'—'],['Этажи',p.floors||'—'],['Спальни',p.bedrooms||'—'],['Технология',p.technology||'—'],['Стиль',p.style||'—'],['Код проекта',p.public_code||'—']];
  const prices=[['Тёплый контур',p.priceWarmMin],['White Box',p.priceWhiteMin],['Под ключ',p.priceTurnkeyMin]];
  return '<div class="hd-dialog" role="dialog" aria-modal="true" aria-label="Детали проекта"><div class="hd-head"><strong>'+esc(p.name)+'</strong><button data-hd-close aria-label="Закрыть">✕</button></div><div class="hd-main">'
@@ -226,7 +227,7 @@ function hdMarkup(p){
  +(pics.length>1?'<div class="hd-thumbs">'+pics.map((src,i)=>'<button data-hd-img="'+i+'" class="'+(i===hdIndex?'active':'')+'" aria-label="Фото '+(i+1)+'"><img src="'+esc(src)+'" alt="" loading="lazy"></button>').join('')+'</div>':'')
  +'<div><small>'+esc(p.contractor||'Подрядчик не указан')+'</small><h2>'+esc(p.name)+'</h2></div>'
  +'<div class="hd-facts">'+facts.map(([a,b])=>'<div><small>'+esc(a)+'</small><strong>'+esc(b)+'</strong></div>').join('')+'</div>'
- +'<section class="hd-floorplans"><h3>Планировка дома</h3>'+(plans.length?'<div class="hd-plan-grid">'+plans.map((src,i)=>'<figure><button type="button" class="hd-plan-open" data-hd-plan="'+i+'" aria-label="Увеличить планировку этажа '+(i+1)+'"><img src="'+esc(src)+'" alt="Планировка этажа '+(i+1)+'"></button><figcaption>Этаж '+(i+1)+' · нажмите для увеличения</figcaption></figure>').join('')+'</div>':'<p>Планировки не загружены</p>')+'</section>'
+ +'<section class="hd-floorplans"><h3>Планировка дома</h3>'+(p.variants?.length>1?'<div class="hd-variant-switch" role="group" aria-label="Вариант планировки">'+p.variants.map(v=>'<button type="button" class="'+(v.id===(variant?.id)?'active':'')+'" data-hd-variant="'+esc(v.id)+'">'+esc(v.title)+'</button>').join('')+'</div>':'')+(variant?.description?'<p class="hd-variant-desc">'+esc(variant.description)+'</p>':'')+(plans.length?'<div class="hd-plan-grid">'+plans.map((src,i)=>'<figure><button type="button" class="hd-plan-open" data-hd-plan="'+i+'" aria-label="Увеличить планировку этажа '+(i+1)+'"><img src="'+esc(src)+'" alt="Планировка этажа '+(i+1)+'"></button><figcaption>Этаж '+(i+1)+' · нажмите для увеличения</figcaption></figure>').join('')+'</div>':'<p>Планировки не загружены</p>')+'</section>'
  +'<section><h3>Описание и особенности</h3><div class="hd-desc">'+esc(p.description||'Подробное описание пока не добавлено.')+'</div></section>'
  +'<section><h3>Комплектации и стоимость</h3><div class="hd-prices">'+prices.map(([a,b])=>'<div><small>'+esc(a)+'</small><strong>'+hdPrice(b,p.area)+'</strong><p style="font-size:11px;color:#74838c">Цена ориентировочная. Состав работ уточняйте у подрядчика.</p></div>').join('')+'</div></section>'
  +'<div class="hd-actions"><button data-hd-pdf>Скачать презентацию PDF</button><button class="secondary" data-hd-pick>'+(selected(p)?'✓ В подборке':'Добавить в подборку')+'</button></div>'
@@ -246,7 +247,7 @@ function hdPlanRender(){
  hdPlanViewer.querySelector('[data-hd-plus]').disabled=hdPlanScale>=3;
  hdPlanViewer.querySelector('[data-hd-floor]').textContent='Этаж '+(hdPlanIndex+1);
  const p=houses.find(x=>String(x.id)===hdOverlay?.dataset.project);
- const plans=p?hdPlans(p):[];
+ const plans=p?hdPlans(p,hdVariantId):[];
  img.src=plans[hdPlanIndex]||'';
  img.alt='Планировка этажа '+(hdPlanIndex+1);
  hdPlanViewer.querySelector('[data-hd-prior]').disabled=hdPlanIndex===0;
@@ -285,13 +286,13 @@ function hdPlanClick(e){
 }
 
 function hdClose(){hdPlanClose();if(hdOverlay){hdOverlay.remove();hdOverlay=null;document.body.style.overflow='';if(hdFocus&&hdFocus.isConnected)hdFocus.focus()}}
-function hdOpen(p){if(!p||p.status!=='published'||!session||!document.documentElement.classList.contains('hub5102-allowed'))return;hdClose();hdFocus=document.activeElement;hdIndex=0;hdOverlay=document.createElement('div');hdOverlay.className='hd-overlay';hdOverlay.dataset.project=p.id;hdOverlay.innerHTML=hdMarkup(p);document.body.appendChild(hdOverlay);document.body.style.overflow='hidden';hdOverlay.querySelector('[data-hd-close]').focus()}
+function hdOpen(p){if(!p||p.status!=='published'||!session||!document.documentElement.classList.contains('hub5102-allowed'))return;hdClose();hdFocus=document.activeElement;hdIndex=0;hdVariantId=p.variants?.[0]?.id||null;hdOverlay=document.createElement('div');hdOverlay.className='hd-overlay';hdOverlay.dataset.project=p.id;hdOverlay.innerHTML=hdMarkup(p);document.body.appendChild(hdOverlay);document.body.style.overflow='hidden';hdOverlay.querySelector('[data-hd-close]').focus()}
 function hdRefresh(p){if(hdOverlay)hdOverlay.innerHTML=hdMarkup(p)}
 function hdPrint(p){
  if(!session||!document.documentElement.classList.contains('hub5102-allowed'))return;
  const w=window.open('','_blank');
  if(!w){alert('Разрешите всплывающее окно для подготовки PDF');return}
- const photos=hdImages(p).slice(0,16),plans=hdPlans(p);
+ const photos=hdImages(p).slice(0,16),plans=hdPlans(p,hdVariantId),chosenVariant=p.variants?.find(v=>v.id===hdVariantId)||p.variants?.[0];
  const safe=x=>esc(x===null||x===undefined?'':x);
  const features=[
   ['Площадь',p.area?p.area+' м²':null],
@@ -311,7 +312,7 @@ function hdPrint(p){
  const cells=features.map(([label,value])=>'<div class="fact"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div>').join('');
  const priceCards=prices.map(([label,from,to])=>'<div class="price-item"><span>'+safe(label)+'</span><strong>'+safe(priceText(from,to))+'</strong></div>').join('');
  const photosMarkup=photos.length>1?'<section class="section photos-section"><h2>Фотографии дома</h2><div class="photo-grid">'+photos.slice(1).map((src,i)=>'<figure class="photo-item"><img src="'+safe(src)+'" alt="Вид дома '+(i+2)+'"></figure>').join('')+'</div></section>':'';
- const plansMarkup=plans.length?'<section class="plans-section"><div class="plan-intro"><div class="eyebrow">АРХИТЕКТУРНЫЕ РЕШЕНИЯ</div><h2>Планировка дома</h2><p>Планы этажей проекта «'+safe(p.name)+'»</p></div>'+plans.map((src,i)=>'<figure class="plan-sheet"><figcaption>Этаж '+(i+1)+'</figcaption><div class="plan-image"><img src="'+safe(src)+'" alt="Планировка этажа '+(i+1)+'"></div></figure>').join('')+'</section>':'';
+ const plansMarkup=plans.length?'<section class="plans-section"><div class="plan-intro"><div class="eyebrow">АРХИТЕКТУРНЫЕ РЕШЕНИЯ</div><h2>Планировка дома</h2><p>'+safe(chosenVariant?.title||'Основной вариант')+' · '+safe(p.name)+'</p>'+(chosenVariant?.description?'<p>'+safe(chosenVariant.description)+'</p>':'')+'</div>'+plans.map((src,i)=>'<figure class="plan-sheet"><figcaption>Этаж '+(i+1)+'</figcaption><div class="plan-image"><img src="'+safe(src)+'" alt="Планировка этажа '+(i+1)+'"></div></figure>').join('')+'</section>':'';
  const style=[
   '@page{size:A4;margin:13mm 14mm 15mm}',
   '*{box-sizing:border-box}',
@@ -379,7 +380,7 @@ function hdPrint(p){
 }
 function hdGridClick(e){if(e.target.closest('[data-house-pick]'))return;const card=e.target.closest('.house-card[data-house-detail]');if(!card)return;const p=houses.find(x=>String(x.id)===card.dataset.houseDetail);if(p){e.preventDefault();e.stopImmediatePropagation();hdOpen(p)}}
 function hdGridKey(e){if(e.target.closest('[data-house-pick]'))return;const card=e.target.closest('.house-card[data-house-detail]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const p=houses.find(x=>String(x.id)===card.dataset.houseDetail);hdOpen(p)}}
-function hdEvents(e){if(hdPlanViewer){hdPlanClick(e);return}if(!hdOverlay)return;if(e.target===hdOverlay||e.target.closest('[data-hd-close]'))return hdClose();const p=houses.find(x=>String(x.id)===hdOverlay.dataset.project);if(!p)return;const planButton=e.target.closest('[data-hd-plan]');if(planButton)return hdPlanOpen(p,Number(planButton.dataset.hdPlan));const n=hdImages(p).length;if(e.target.closest('[data-hd-prev]'))hdIndex=(hdIndex-1+n)%n;else if(e.target.closest('[data-hd-next]'))hdIndex=(hdIndex+1)%n;else if(e.target.closest('[data-hd-img]'))hdIndex=Number(e.target.closest('[data-hd-img]').dataset.hdImg);else if(e.target.closest('[data-hd-pdf]'))return hdPrint(p);else if(e.target.closest('[data-hd-pick]')){toggle(p)}hdRefresh(p)}
+function hdEvents(e){if(hdPlanViewer){hdPlanClick(e);return}if(!hdOverlay)return;if(e.target===hdOverlay||e.target.closest('[data-hd-close]'))return hdClose();const p=houses.find(x=>String(x.id)===hdOverlay.dataset.project);if(!p)return;const variantButton=e.target.closest('[data-hd-variant]');if(variantButton){hdVariantId=variantButton.dataset.hdVariant;return hdRefresh(p)}const planButton=e.target.closest('[data-hd-plan]');if(planButton)return hdPlanOpen(p,Number(planButton.dataset.hdPlan));const n=hdImages(p).length;if(e.target.closest('[data-hd-prev]'))hdIndex=(hdIndex-1+n)%n;else if(e.target.closest('[data-hd-next]'))hdIndex=(hdIndex+1)%n;else if(e.target.closest('[data-hd-img]'))hdIndex=Number(e.target.closest('[data-hd-img]').dataset.hdImg);else if(e.target.closest('[data-hd-pdf]'))return hdPrint(p);else if(e.target.closest('[data-hd-pick]')){toggle(p)}hdRefresh(p)}
 function hdKeys(e){if(hdPlanViewer){if(e.key==='Escape'){e.preventDefault();hdPlanClose();return}if(e.key==='+'||e.key==='='){e.preventDefault();hdPlanScale=Math.min(3,hdPlanScale+.25);hdPlanRender()}if(e.key==='-'){e.preventDefault();hdPlanScale=Math.max(1,hdPlanScale-.25);hdPlanRender()}if(e.key==='Tab'){const items=[...hdPlanViewer.querySelectorAll('button:not(:disabled)')],first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}return}if(!hdOverlay)return;if(e.key==='Escape'){e.preventDefault();hdClose()}else if(e.key==='Tab'){let items=[...hdOverlay.querySelectorAll('button')],first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
 
 
