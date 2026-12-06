@@ -269,19 +269,92 @@ function hdOpen(p){if(!p||p.status!=='published'||!session||!document.documentEl
 function hdRefresh(p){if(hdOverlay)hdOverlay.innerHTML=hdMarkup(p)}
 function hdPrint(p){
  if(!session||!document.documentElement.classList.contains('hub5102-allowed'))return;
- const w=window.open('','_blank');if(!w){alert('Разрешите всплывающие окна для экспорта PDF');return}
- const pics=hdImages(p).slice(0,12),plans=hdPlans(p);
- const facts=[['Площадь',p.area?p.area+' м²':'—'],['Этажи',p.floors||'—'],['Спальни',p.bedrooms||'—'],['Технология',p.technology||'—'],['Стиль',p.style||'—']];
- const prices=[['Тёплый контур',p.priceWarmMin],['White Box',p.priceWhiteMin],['Под ключ',p.priceTurnkeyMin]];
- const rows=arr=>arr.map(([a,b])=>'<tr><td>'+esc(a)+'</td><td>'+esc(b)+'</td></tr>').join('');
- const html='<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>'+esc(p.name)+' — проект дома</title><style>@page{size:A4;margin:15mm}body{font:14px/1.55 Arial,sans-serif;color:#24323a;max-width:800px;margin:25px auto}h1{font-size:28px}h2{font-size:17px;margin-top:25px}.cover{width:100%;height:400px;object-fit:contain}table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #e5e9eb}td:first-child{width:43%;color:#6d7c85}.desc{white-space:pre-line}.images{display:grid;grid-template-columns:1fr 1fr;gap:12px}.images img{width:100%;height:340px;object-fit:contain;break-inside:avoid}.floorplans{break-before:page;page-break-before:always}.floorplans figure{margin:0 0 22px;break-inside:avoid}.floorplans img{width:100%;max-height:680px;object-fit:contain}.floorplans figcaption{font-weight:bold;margin:10px 0}.note{font-size:11px;color:#697780}.print{padding:12px;background:#ff8001;border:0;color:#fff;cursor:pointer}@media print{.print{display:none}body{margin:0}}</style></head><body>'
- +'<button class="print" onclick="window.print()">Печать / Сохранить как PDF</button><h1>'+esc(p.name)+'</h1><p>'+esc(p.contractor||'')+'</p>'
- +(pics[0]?'<img class="cover" src="'+esc(pics[0])+'" alt="">':'')
- +'<h2>Характеристики</h2><table>'+rows(facts)+'</table><h2>Описание</h2><div class="desc">'+esc(p.description||'Описание не указано')+'</div>'
- +'<h2>Комплектации и ориентировочная стоимость</h2><table>'+rows(prices.map(([a,b])=>[a,hdPrice(b,p.area)]))+'</table>'
- +(pics.length>1?'<h2>Фотографии дома</h2><div class="images">'+pics.slice(1).map(src=>'<img src="'+esc(src)+'" alt="">').join('')+'</div>':'')
- +(plans.length?'<section class="floorplans"><h2>Планировка дома</h2>'+plans.map((src,i)=>'<figure><figcaption>Этаж '+(i+1)+'</figcaption><img src="'+esc(src)+'" alt="Планировка этажа '+(i+1)+'"></figure>').join('')+'</section>':'')
- +'<p class="note">Комплектация, стоимость и сроки требуют подтверждения у подрядчика.</p></body></html>';
+ const w=window.open('','_blank');
+ if(!w){alert('Разрешите всплывающее окно для подготовки PDF');return}
+ const photos=hdImages(p).slice(0,16),plans=hdPlans(p);
+ const safe=x=>esc(x===null||x===undefined?'':x);
+ const features=[
+  ['Площадь',p.area?p.area+' м²':null],
+  ['Этажей',p.floors||null],
+  ['Спален',p.bedrooms??null],
+  ['Технология',p.technology||null],
+  ['Стиль',p.style||null]
+ ].filter(x=>x[1]!==null&&x[1]!=='');
+ const prices=[
+  ['Тёплый контур',p.priceWarmMin,p.priceWarmMax],
+  ['White Box',p.priceWhiteMin,p.priceWhiteMax],
+  ['Под ключ',p.priceTurnkeyMin,p.priceTurnkeyMax]
+ ].filter(x=>Number(x[1])>0&&Number(p.area)>0);
+ const total=rate=>Math.round(Number(rate)*1000*Number(p.area)).toLocaleString('ru-RU')+' ₽';
+ const priceText=(from,to)=>'от '+total(from)+(Number(to)>Number(from)?' до '+total(to):'');
+ const facts=features.map(([label,value])=>'<div class="metric"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div>').join('');
+ const cells=features.map(([label,value])=>'<div class="fact"><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div>').join('');
+ const priceCards=prices.map(([label,from,to])=>'<div class="price-item"><span>'+safe(label)+'</span><strong>'+safe(priceText(from,to))+'</strong></div>').join('');
+ const photosMarkup=photos.length>1?'<section class="section photos-section"><h2>Фотографии дома</h2><div class="photo-grid">'+photos.slice(1).map((src,i)=>'<figure class="photo-item"><img src="'+safe(src)+'" alt="Вид дома '+(i+2)+'"></figure>').join('')+'</div></section>':'';
+ const plansMarkup=plans.length?'<section class="plans-section"><div class="plan-intro"><div class="eyebrow">АРХИТЕКТУРНЫЕ РЕШЕНИЯ</div><h2>Планировка дома</h2><p>Планы этажей проекта «'+safe(p.name)+'»</p></div>'+plans.map((src,i)=>'<figure class="plan-sheet"><figcaption>Этаж '+(i+1)+'</figcaption><div class="plan-image"><img src="'+safe(src)+'" alt="Планировка этажа '+(i+1)+'"></div></figure>').join('')+'</section>':'';
+ const style=[
+  '@page{size:A4;margin:13mm 14mm 15mm}',
+  '*{box-sizing:border-box}',
+  'html{background:#edf0f2}',
+  'body{font-family:Inter,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#1d2931;margin:0}',
+  '.sheet{max-width:980px;margin:26px auto;background:#fff;padding:44px 48px;box-shadow:0 12px 45px #1a2e3b1a}',
+  '.toolbar{max-width:980px;margin:25px auto 0;display:flex;align-items:center;justify-content:space-between;gap:14px;color:#586b77}',
+  '.print{background:#ff8001;border:0;border-radius:10px;color:white;font:700 13px Inter,Arial,sans-serif;padding:13px 20px;cursor:pointer}',
+  '.head{border-bottom:1px solid #dfe5e8;padding-bottom:16px;display:flex;justify-content:space-between;align-items:center;letter-spacing:.11em;font-size:10px;font-weight:800}',
+  '.head span:first-child{color:#f07800}.head span:last-child{color:#65737c}',
+  '.eyebrow{color:#e97500;letter-spacing:.16em;font-size:9px;font-weight:850;margin:30px 0 8px}',
+  'h1{font-size:clamp(35px,5vw,56px);line-height:1.12;letter-spacing:-.05em;margin:0 0 11px;color:#17252e;font-weight:800}',
+  '.subtitle{display:flex;flex-wrap:wrap;align-items:center;gap:13px;color:#63717b;font-size:13px;margin:0 0 24px}',
+  '.subtitle:before{content:"";width:4px;height:20px;background:#ff8001;border-radius:4px}',
+  '.subtitle strong{font-weight:750;color:#25323b}',
+  '.hero{height:400px;border-radius:16px;overflow:hidden;background:#fff;break-inside:avoid}',
+  '.hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}',
+  '.metric-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:24px 0 22px;border-bottom:1px solid #e8edef}',
+  '.metric{min-width:0;border-left:2px solid #ff8001;padding-left:13px;overflow-wrap:anywhere}',
+  '.metric span,.price-item span{display:block;font-size:10px;color:#71808a;margin-bottom:5px}',
+  '.metric strong{font-size:15px;line-height:1.25;color:#1d2931}',
+  '.section{margin-top:30px}',
+  'h2{font-size:22px;letter-spacing:-.035em;color:#1d2931;margin:0 0 17px;font-weight:800}',
+  '.section h2:after,.plan-intro h2:after{content:"";display:block;width:43px;height:3px;border-radius:3px;background:#ff8001;margin-top:8px}',
+  '.body-grid{display:grid;grid-template-columns:1.08fr 1fr;gap:35px}',
+  '.description{white-space:pre-line;font-size:12px;line-height:1.85;color:#40505b;overflow-wrap:anywhere}',
+  '.fact{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 10px;border-bottom:1px solid #edf0f2}',
+  '.fact:nth-child(even){background:#f7f9fa}',
+  '.fact span{color:#70808a}.fact strong{text-align:right;font-size:12px}',
+  '.pricing{margin-top:27px}',
+  '.price-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}',
+  '.price-item{padding:14px;background:#fff8f1;border:1px solid #ffe4c7;border-radius:10px;overflow-wrap:anywhere}',
+  '.price-item strong{display:block;color:#a95200;font-size:14px;line-height:1.35}',
+  '.muted{font-size:10px;color:#71808a;margin-top:12px}',
+  '.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}',
+  '.photo-item{margin:0;break-inside:avoid;page-break-inside:avoid}',
+  '.photo-item img{display:block;width:100%;height:255px;object-fit:cover;border-radius:12px}',
+  '.photo-item:nth-child(3n){grid-column:span 2}',
+  '.photo-item:nth-child(3n) img{height:320px}',
+  '.plans-section{break-before:page;page-break-before:always;margin-top:30px}',
+  '.plan-intro p{color:#647580;margin:0 0 24px}',
+  '.plan-sheet{margin:0 0 27px;break-inside:avoid;page-break-inside:avoid}',
+  '.plan-sheet+ .plan-sheet{break-before:page;page-break-before:always;padding-top:5px}',
+  '.plan-sheet figcaption{font-size:15px;font-weight:800;margin:0 0 12px}',
+  '.plan-image{width:100%;background:#fff;text-align:center}',
+  '.plan-image img{display:block;max-width:100%;max-height:900px;width:auto;height:auto;object-fit:contain;margin:auto}',
+  '.footer{margin-top:36px;border-top:1px solid #e2e8eb;padding-top:14px;color:#71808a;font-size:10px}',
+  '@media(max-width:700px){.sheet{margin:0;padding:24px 16px}.toolbar{margin:12px 16px}.hero{height:280px}.body-grid{grid-template-columns:1fr;gap:0}.metric-row{grid-template-columns:repeat(2,minmax(0,1fr))}.price-grid{grid-template-columns:1fr}.photo-item img{height:200px}}',
+  '@media print{html{background:#fff}body{font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.toolbar{display:none}.sheet{margin:0;padding:0;max-width:none;box-shadow:none}.head{padding-bottom:10px}.eyebrow{margin-top:16px}h1{font-size:38px}.subtitle{margin-bottom:18px}.hero{height:86mm}.metric-row{padding:13px 0;gap:7px}.metric strong{font-size:12px}.section{margin-top:20px}h2{font-size:17px;margin-bottom:10px}.body-grid{gap:20px}.description{font-size:10px;line-height:1.65}.fact{padding:5px 7px}.fact strong{font-size:10px}.pricing{margin-top:16px}.price-item{padding:9px}.price-item strong{font-size:11px}.photo-grid{gap:8px}.photo-item img{height:61mm}.photo-item:nth-child(3n) img{height:81mm}.plan-image img{max-height:215mm}.plans-section{margin-top:0}.plan-intro .eyebrow{margin-top:0}.plan-sheet{margin-bottom:10mm}.footer{margin-top:18px}}'
+ ].join('');
+ const body='<div class="sheet"><header class="head"><span>КАТАЛОГ ПРОЕКТОВ ДОМОВ</span><span>ПРОЕКТ ДОМА</span></header>'
+  +'<div class="eyebrow">ЗАГОРОДНАЯ НЕДВИЖИМОСТЬ</div><h1>'+safe(p.name)+'</h1>'
+  +'<div class="subtitle"><strong>'+safe(p.contractor||'Строительная компания не указана')+'</strong></div>'
+  +(photos[0]?'<div class="hero"><img src="'+safe(photos[0])+'" alt="'+safe(p.name)+'"></div>':'')
+  +'<div class="metric-row">'+facts+'</div>'
+  +'<div class="body-grid"><section class="section"><h2>Описание</h2><div class="description">'+safe(p.description||'Описание проекта пока не добавлено.')+'</div></section>'
+  +'<section class="section"><h2>Характеристики</h2>'+cells+'</section></div>'
+  +(prices.length?'<section class="section pricing"><h2>Комплектации и стоимость</h2><div class="price-grid">'+priceCards+'</div><p class="muted">Ориентировочная стоимость. Состав работ, сроки и актуальные условия уточняйте у подрядчика.</p></section>':'')
+  +photosMarkup+plansMarkup
+  +'<footer class="footer">Информация предоставлена для ознакомления. Характеристики, комплектация и стоимость требуют подтверждения перед заключением договора.</footer></div>';
+ const html='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+safe(p.name)+' — презентация проекта дома</title><style>'+style+'</style></head><body>'
+  +'<div class="toolbar"><span>Презентация проекта · '+safe(p.name)+'</span><button type="button" class="print" onclick="window.print()">Печать / Сохранить как PDF</button></div>'
+  +body+'</body></html>';
  w.document.open();w.document.write(html);w.document.close();w.focus();
 }
 function hdGridClick(e){if(e.target.closest('[data-house-pick]'))return;const card=e.target.closest('.house-card[data-house-detail]');if(!card)return;const p=houses.find(x=>String(x.id)===card.dataset.houseDetail);if(p){e.preventDefault();e.stopImmediatePropagation();hdOpen(p)}}
