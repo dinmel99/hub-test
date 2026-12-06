@@ -121,7 +121,7 @@ async function saveProject(e){
  }
 }
 async function importSeed(){if(!isAdmin)return;if(houses.length&&!confirm('В базе уже есть проекты. Импорт может создать дубликаты. Продолжить?'))return;if(!confirm('Загрузить исходные проекты и их изображения в Supabase? Это может занять несколько минут.'))return;let b=$('housesSeedImport');b.disabled=true;let ok=0,failed=[];for(let p of SEED){b.textContent='Импорт '+(ok+1)+'/'+SEED.length+' · '+p.name;try{let row=toDB({...p,status:'hidden'});let {data,error:e}=await sb.from('house_projects').insert(row).select('id').single();if(e)error(e);let files=(p.images||p.photo?.split(',')||[]).filter(Boolean);let order=0;for(let name of files){try{let path='assets/images/'+name.replace(/^images\//,'');let res=await fetch(encodeURI(path));if(!res.ok)throw Error('Нет файла '+path);let blob=await res.blob();let mime=blob.type||({'png':'image/png','jpg':'image/jpeg','jpeg':'image/jpeg','webp':'image/webp'}[name.split('.').pop().toLowerCase()]||'');if(!['image/png','image/jpeg','image/webp'].includes(mime))continue;let file=new File([blob],name.split('/').pop(),{type:mime});if(file.size>10*1024*1024)continue;let sp=await upload(data.id,file);let {error:ie}=await sb.from('project_images').insert({project_id:data.id,storage_path:sp,sort_order:order++});if(ie)error(ie)}catch(imErr){failed.push(p.name+': '+imErr.message)}}ok++}catch(err){failed.push(p.name+': '+err.message)}}b.disabled=false;b.textContent='⇧ Загрузить исходные проекты';await load();alert('Импортировано проектов: '+ok+'. Созданы как черновики. Ошибок изображений/проектов: '+failed.length+(failed.length?'\n'+failed.slice(0,10).join('\n'):''))}
-function gallery(p){let photos=photoList(p);if(!photos.length)return;let i=0,overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:14000;background:#101820ef;display:flex;align-items:center;justify-content:center;gap:18px;padding:25px';function draw(){overlay.innerHTML=`<button id="hClose" style="position:absolute;right:20px;top:20px;color:white;background:transparent;border:0;font-size:30px">✕</button><button id="hPrev" style="font-size:28px;padding:12px">‹</button><img src="${esc(photos[i])}" style="max-width:78vw;max-height:88vh;object-fit:contain"><button id="hNext" style="font-size:28px;padding:12px">›</button><span style="position:absolute;bottom:15px;color:white">${i+1} / ${photos.length}</span>`;overlay.querySelector('#hClose').onclick=()=>overlay.remove();overlay.querySelector('#hPrev').onclick=()=>{i=(i-1+photos.length)%photos.length;draw()};overlay.querySelector('#hNext').onclick=()=>{i=(i+1)%photos.length;draw()}}draw();document.body.append(overlay)}
+function gallery(p){hdOpen(p)}
 async function importPhotosZip(file){
  if(!isAdmin||!session){alert('Войди как администратор');return}
  if(!file)return;
@@ -177,6 +177,26 @@ function hdImages(p){return photoList(p).map(imgUrl).filter(x=>/^https?:\/\//i.t
 function hdPlans(p){return planList(p).map(imgUrl).filter(x=>/^https?:\/\//i.test(x))}
 
 hdStyle.textContent += '.hd-dialog{width:min(1240px,98vw)}.hd-main{padding:24px 32px}.hd-hero{height:min(70vh,720px);min-height:420px}.hd-hero img{object-fit:contain}.hd-thumbs button{width:135px;height:94px}.hd-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.hd-plan-grid figure{margin:0;background:#f6f8f9;padding:10px;border-radius:12px}.hd-plan-grid img{width:100%;height:340px;object-fit:contain}.hd-plan-grid figcaption{text-align:center;font-size:12px;color:#657581;padding:9px}.houses-plan-preview{width:180px}.houses-plan-preview img{height:140px;object-fit:contain}.houses-plan-empty{font-size:12px;color:#85939b;padding:10px}.houses-plan-drop{margin-top:18px;background:#f7faff;border-color:#b9d3e3}@media(max-width:650px){.hd-dialog{width:100vw}.hd-main{padding:14px}.hd-hero{height:370px;min-height:300px}.hd-plan-grid img{height:270px}}';
+
+/* Refined gallery: image fills the available stage rather than floating in grey bars. */
+hdStyle.textContent += `
+.hd-overlay{background:rgba(14,26,38,.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.hd-dialog{width:min(1120px,96vw);border-radius:26px;box-shadow:0 28px 90px rgba(10,25,40,.28);background:#fff;overflow:auto}
+.hd-head{padding:20px 28px;border-bottom:0}
+.hd-head strong{font-size:23px;letter-spacing:-.03em}
+.hd-head>button{width:42px;height:42px;border-radius:50%;font-size:19px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.hd-main{padding:0 28px 28px;gap:22px}
+.hd-hero{height:auto;min-height:0;aspect-ratio:16/9;overflow:hidden;border-radius:22px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.hd-hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.hd-nav{padding:16px}
+.hd-nav button{width:48px;height:48px;border-radius:50%;font-size:26px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);box-shadow:0 3px 14px rgba(0,0,0,.16);line-height:1}
+.hd-nav button:hover{background:#fff}
+.hd-thumbs{justify-content:center;gap:12px;padding:3px 2px 9px}
+.hd-thumbs button{width:146px;height:94px;border:2px solid #fff;border-radius:14px;box-shadow:0 4px 11px rgba(22,39,51,.12);transition:transform .15s, border-color .15s}
+.hd-thumbs button:hover{transform:translateY(-2px)}
+.hd-thumbs button.active{border-color:#ff8001;outline:1px solid #ff8001;outline-offset:1px}
+@media(max-width:650px){.hd-dialog{width:100vw;border-radius:0}.hd-head{padding:16px}.hd-main{padding:0 12px 20px;gap:16px}.hd-hero{height:auto;min-height:0;aspect-ratio:4/3;border-radius:16px}.hd-thumbs{justify-content:flex-start}.hd-thumbs button{width:92px;height:66px}.hd-nav button{width:38px;height:38px;font-size:21px}}
+`;
 function hdMarkup(p){
  const pics=hdImages(p),plans=hdPlans(p),active=pics[hdIndex];
  const facts=[['Площадь',p.area?p.area+' м²':'—'],['Этажи',p.floors||'—'],['Спальни',p.bedrooms||'—'],['Технология',p.technology||'—'],['Стиль',p.style||'—'],['Код проекта',p.public_code||'—']];
