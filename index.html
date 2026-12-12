@@ -1510,16 +1510,53 @@ function infraMarkup(d){
 
 /* Editorial settlement profile. All claims come from catalog fields; NULL is never a guarantee. */
 
+
+function settlementStyleLabel(v){
+ const str=String(v||'').trim();
+ if(/барн/i.test(str))return 'Барнхаус';
+ if(/хай[\s-]*тек/i.test(str))return 'Хай-тек';
+ if(/райт/i.test(str))return 'Стиль Райта';
+ return str?str[0].toLocaleUpperCase('ru')+str.slice(1):'';
+}
+function settlementQuarterEnd(raw){
+ const value=String(raw||'').trim();
+ const m=value.match(/^([IVX]{1,4}|[1-4])\s*(?:кв\.?|квартал)\s*(20\d{2})$/i);
+ if(!m)return null;
+ const roman={I:1,II:2,III:3,IV:4};
+ const q=roman[m[1].toUpperCase()]||Number(m[1]),y=Number(m[2]);
+ if(!Number.isInteger(q)||q<1||q>4||!Number.isInteger(y))return null;
+ return new Date(y,q*3,0,23,59,59,999);
+}
+function settlementDeadlineWarnings(d){
+ const utilities=[['electricity','Электричество'],['gas','Газ'],['water','Водоснабжение'],['sewer','Канализация'],['internet','Интернет']];
+ const today=new Date();
+ return utilities.flatMap(([k,label])=>{
+  if(d[k+'_status']!=='planned')return[];
+  const period=d[k+'_planned_period'],end=settlementQuarterEnd(period);
+  if(!end)return[];
+  const remaining=Math.ceil((end-today)/86400000);
+  if(remaining>45)return[];
+  return [{label,period,overdue:remaining<0,remaining}];
+ });
+}
+function settlementWarningsHTML(d){
+ const warnings=settlementDeadlineWarnings(d);
+ if(!warnings.length)return '';
+ return '<div class="hub-settlement-deadline-warnings" role="status"><strong>⚠ Контроль сроков коммуникаций</strong>'+
+ warnings.map(x=>'<div class="hub-settlement-deadline-warning '+(x.overdue?'is-overdue':'is-near')+'"><b>'+esc(x.label)+'</b>: '+esc(x.period)+
+ (x.overdue?' — плановый срок прошёл, запросите фактический статус подключения.':' — срок близко, уточните у девелопера актуальность плана.')+'</div>').join('')+
+ '<small>Предупреждения основаны на плановых кварталах, а не на проверке фактической готовности сетей.</small></div>';
+}
 function settlementArchitecture(d){
  const raw=String(d.architecture_rules||'').trim();
  const find=re=>raw.match(re)?.[1]?.trim()||'';
  const styles=find(/Допустимые стили:\s*([^.]+)/i),facade=find(/Фасад:\s*([^.]+)/i),colors=find(/Цвета:\s*([^.]+)/i),approval=find(/(Перед строительством[^.]+)/i),fences=find(/(Заборы\/ворота[^.]+)/i);
  const bans=[...raw.matchAll(/(?:Запрещены|Не допускаются)\s+([^.]+)/gi)].map(x=>x[1].trim());
- const chips=styles?styles.split(/[,;]+/).map(x=>x.trim()).filter(Boolean):[];
+ const chips=styles?styles.split(/[,;]+/).map(settlementStyleLabel).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i):[];
  const label=d.architecture_code_status==='yes'?'Обязателен':d.architecture_code_status==='no'?'Не обязателен':'Уточняется';
  const summary='<div class="hub-sp-arch-summary"><span class="hub-sp-chip">'+esc(label)+'</span>'+(chips.length?'<div class="hub-sp-style-chips">'+chips.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'<p class="hub-sp-muted">Стили не уточнялись</p>')+'</div>';
  const item=(icon,title,body)=>body?'<div class="hub-sp-rule"><span class="hub-sp-rule-icon">'+icon+'</span><div><strong>'+esc(title)+'</strong><p>'+esc(body)+'</p></div></div>':'';
- const details='<div class="hub-sp-arch-details">'+item('✓','Разрешённые стили',styles)+item('▦','Материалы фасада',facade)+item('◐','Цветовая палитра',colors)+item('▥','Ограждения',fences)+item('◎','Согласование',approval)+(bans.length?item('!','Запрещённые решения',bans.join('; ')):'')+'</div>';
+ const details='<div class="hub-sp-arch-details">'+item('✓','Разрешённые стили',chips.join(', '))+item('▦','Материалы фасада',facade)+item('◐','Цветовая палитра',colors)+item('▥','Ограждения',fences)+item('◎','Согласование',approval)+(bans.length?item('!','Запрещённые решения',bans.join('; ')):'')+'</div>';
  const full=raw?'<details class="hub-sp-fullrules"><summary>Полный текст регламента <span>Развернуть</span></summary><p>'+esc(raw)+'</p></details>':'<p class="hub-sp-muted">Требования пока не внесены.</p>';
  return {summary,detail:summary+details+full};
 }
@@ -1558,12 +1595,12 @@ function settlementProfile(d){
   +'<nav class="hub-sp-tabs" aria-label="Разделы карточки" role="tablist">'
   +[['overview','Обзор'],['communications','Коммуникации'],['architecture','Архитектура'],['fees','Эксплуатация'],['plots','Участки'],['documents','Документы']].map(([key,title],i)=>'<button type="button" role="tab" data-hub-sp-tab="'+key+'" aria-selected="'+(i===0)+'" class="'+(i===0?'active':'')+'">'+title+'</button>').join('')+'</nav>'
   +'<div class="hub-sp-panels">'
-  +'<section class="hub-sp-panel" data-hub-sp-panel="overview" role="tabpanel"><div class="hub-sp-grid">'
+  +'<section class="hub-sp-panel" data-hub-sp-panel="overview" role="tabpanel">'+settlementWarningsHTML(d)+'<div class="hub-sp-grid">'
   +'<div class="hub-sp-card">'+heading('Коммуникации','Состояние и мощность согласно сведениям каталога')+utilitiesHtml+note+'</div>'
   +'<div class="hub-sp-card">'+heading('Архитектурный код','Требования к проекту дома')+architecture.summary+'<button type="button" class="hub-sp-text-button" data-hub-sp-to-architecture>Изучить ограничения ↗</button></div>'
   +'<div class="hub-sp-card">'+heading('Эксплуатационные расходы','Платежи на содержание посёлка')+'<div class="hub-sp-fee">'+esc(fee)+'</div>'+feeDetails+'</div>'
   +'</div></section>'
-  +'<section class="hub-sp-panel" data-hub-sp-panel="communications" role="tabpanel" hidden><div class="hub-sp-card hub-sp-comms-card">'+heading('Коммуникации','Отличаем подключение от прохождения сети по границе участка')+utilitiesHtml+note+'<p class="hub-sp-source">Дата проверки: '+esc(date)+'</p></div></section>'
+  +'<section class="hub-sp-panel" data-hub-sp-panel="communications" role="tabpanel" hidden><div class="hub-sp-card hub-sp-comms-card">'+heading('Коммуникации','Отличаем подключение от прохождения сети по границе участка')+settlementWarningsHTML(d)+utilitiesHtml+note+'<p class="hub-sp-source">Дата проверки: '+esc(date)+'</p></div></section>'
   +'<section class="hub-sp-panel" data-hub-sp-panel="architecture" role="tabpanel" hidden><div class="hub-sp-card">'+heading('Архитектурный регламент','Требования необходимо учитывать до выбора проекта')+architecture.detail+(url(d.architecture_rules_url)?'<div class="hub-sp-rules-link">'+ext(d.architecture_rules_url)+'</div>':'')+'</div></section>'
   +'<section class="hub-sp-panel" data-hub-sp-panel="fees" role="tabpanel" hidden><div class="hub-sp-card">'+heading('Эксплуатация и платежи','Стоимость владения участком после покупки')+'<div class="hub-sp-fee">'+esc(fee)+'</div>'+feeDetails+note+'<p class="hub-sp-source">Дата проверки: '+esc(date)+'</p></div></section>'
   +'<section class="hub-sp-panel" data-hub-sp-panel="plots" role="tabpanel" hidden><div class="hub-sp-card">'+heading('Участки и предложения','Прайсы и наличие уточняются у застройщика')+'<div class="hub-sp-plot-summary"><div>Стоимость участков <strong>'+esc(price)+'</strong></div><div>Площадь участка <strong>'+esc(d.min_plot_sotka?('от '+d.min_plot_sotka+' сот.'):'Уточняется')+'</strong></div></div>'
@@ -1580,8 +1617,24 @@ function setSettlementProfileTab(next,focus=false){
  host.querySelectorAll('[data-hub-sp-panel]').forEach(p=>{p.hidden=p.dataset.hubSpPanel!==next});
  if(focus)target.focus();
 }
-async function openDetail(name){const token=++detailToken;const row=(window.SETTLEMENTS_DATA||[]).find(x=>x.name===name)||(typeof SETTLEMENTS_DATA!=='undefined'?SETTLEMENTS_DATA.find(x=>x.name===name):null);if(!row)return;const d=row;$('hubVillageTitle').textContent=d.name;$('hubVillageSubtitle').textContent=[d.partner,d.direction,d.highway].filter(Boolean).join(' · ');$('hubVillageContent').innerHTML=settlementProfile(d);$('hubVillageOverlay').hidden=false;document.body.classList.add('hub-settlement-open');if(meeting){$('hubVillagePrivate')?.remove();return;}const client=db();if(!client)return;const {data:{session}}=await client.auth.getSession();if(token!==detailToken||meeting)return;if(!session){$('hubVillagePrivate')?.remove();return;}const {data:allowed,error:ae}=await client.rpc('is_hub_agent');if(token!==detailToken||meeting)return;if(ae||allowed!==true){$('hubVillagePrivate')?.remove();return;}client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').maybeSingle().then(({data,error})=>{if(token!==detailToken||meeting)return;if(error||!data?.id){const el=$('hubVillageOffers');if(el)el.innerHTML='<h3>Предложения и цены</h3><p>Не удалось определить посёлок в базе.</p>';return;}loadVillageOffers(client,data.id,token)});let record=privateCache.get(name);if(!record){const {data:pub,error:pe}=await client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').limit(2);if(pe){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Ошибка загрузки: '+esc(pe.message)+'</p>';return;}if(pub?.length!==1){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось однозначно сопоставить запись. Проверьте название в админке.</p>';return;}const {data:priv,error:err}=await client.from('hub_settlement_private').select('commission,payment_terms,client_registration_terms,contact_name,contact_position,contact_phone,contact_telegram,contact_max,internal_notes').eq('settlement_id',pub[0].id).maybeSingle();if(err){if(token===detailToken&&!meeting)$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось получить данные: '+esc(err.message)+'</p>';return;}record=priv||{};privateCache.set(name,record);}if(token!==detailToken||meeting||$('hubVillageOverlay').hidden)return;const pairs=[['Комиссия',record.commission],['Порядок выплаты',record.payment_terms],['Фиксация клиента',record.client_registration_terms],['Куратор',record.contact_name],['Должность',record.contact_position],['Телефон',record.contact_phone],['Telegram',record.contact_telegram],['MAX',record.contact_max],['Внутренние примечания',record.internal_notes]];$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3>'+pairs.map(([k,v])=>'<div class="hub-village-private-row"><span>'+esc(k)+'</span><strong>'+esc(v||'Уточнить')+'</strong></div>').join('');}
-function init(){if(!$('hubMeetingToggle'))return;applyMeeting();$('hubMeetingToggle').onclick=()=>{if(meeting&&!confirm('Завершить встречу и снова показать внутреннюю информацию?'))return;meeting=!meeting;applyMeeting();if(!$('hubVillageOverlay').hidden){const n=$('hubVillageTitle').textContent;openDetail(n)} };$('hubProfileToggle').onclick=async()=>{const menu=$('hubProfileMenu');menu.hidden=!menu.hidden;$('hubProfileToggle').setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)await profile()};$('hubProfileAuthAction').onclick=()=>{$('hubProfileMenu').hidden=true;$('hub5AuthButton').click()};$('hubToolsToggle').onclick=()=>{const menu=$('hubToolsMenu'),toggle=$('hubToolsToggle');if(menu.parentElement!==document.body)document.body.appendChild(menu);const open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open){const r=toggle.getBoundingClientRect();menu.style.position='fixed';menu.style.top=(r.bottom+7)+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-238))+'px';menu.style.right='auto';}};for(const [id,target] of [['hubToolZouit','zouit'],['hubToolPlots','plots']])$(id).onclick=()=>{$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');document.querySelector('#hubTopnav [data-go="'+target+'"]').click();document.querySelectorAll('#hubTopnav [data-go]').forEach(b=>b.classList.remove('active'));$('hubToolsToggle').classList.add('active')};document.addEventListener('click',e=>{if(!e.target.closest('.hub-profile-wrap'))$('hubProfileMenu').hidden=true;if(!e.target.closest('.hub-tools-wrap')&&!e.target.closest('#hubToolsMenu')){$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');}const b=e.target.closest('[data-village-detail]');if(b){e.preventDefault();e.stopPropagation();openDetail(b.dataset.villageDetail)}} ,true);document.addEventListener('hub:open-settlement-detail',event=>{const name=event.detail?.name;if(typeof name==='string'&&name.length<=200)openDetail(name)});$('hubVillageClose').onclick=closeDetail;$('hubVillageContent').addEventListener('click',e=>{const tab=e.target.closest('[data-hub-sp-tab]');if(tab){setSettlementProfileTab(tab.dataset.hubSpTab);return}if(e.target.closest('[data-hub-sp-to-architecture]')){setSettlementProfileTab('architecture');return}if(e.target.closest('[data-hub-sp-houses]')){closeDetail();const btn=document.querySelector('#hubTopnav [data-go="projects"]');if(btn)btn.click();return}});$('hubVillageContent').addEventListener('keydown',e=>{const tabs=[...$('hubVillageContent').querySelectorAll('[data-hub-sp-tab]')],i=tabs.indexOf(document.activeElement);if(i<0)return;const next=e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1;if(next<0)return;e.preventDefault();setSettlementProfileTab(tabs[next].dataset.hubSpTab,true)});$('hubVillageOverlay').onclick=e=>{if(e.target===$('hubVillageOverlay'))closeDetail()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hubVillageOverlay').hidden)closeDetail()});document.addEventListener('click',e=>{if(e.target.closest('#hubTopnav [data-go]')&&!e.target.closest('.hub-legacy-tool'))$('hubToolsToggle').classList.remove('active')});}
+async function openDetail(name){const token=++detailToken;const row=(window.SETTLEMENTS_DATA||[]).find(x=>x.name===name)||(typeof SETTLEMENTS_DATA!=='undefined'?SETTLEMENTS_DATA.find(x=>x.name===name):null);if(!row)return;const d=row;$('hubVillageTitle').textContent=d.name;$('hubVillageSubtitle').textContent=[d.partner,d.direction,d.highway].filter(Boolean).join(' · ');$('hubVillageContent').innerHTML=settlementProfile(d);$('hubVillageOverlay').hidden=false;document.body.classList.add('hub-settlement-open');if(meeting){$('hubVillagePrivate')?.remove();return;}const client=db();if(!client)return;const {data:{session}}=await client.auth.getSession();if(token!==detailToken||meeting)return;if(!session){$('hubVillagePrivate')?.remove();return;}const {data:allowed,error:ae}=await client.rpc('is_hub_agent');if(token!==detailToken||meeting)return;if(ae||allowed!==true){$('hubVillagePrivate')?.remove();return;}client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').maybeSingle().then(({data,error})=>{if(token!==detailToken||meeting)return;if(error||!data?.id){const el=$('hubVillageOffers');if(el)el.innerHTML='<h3>Предложения и цены</h3><p>Не удалось определить посёлок в базе.</p>';return;}loadVillageOffers(client,data.id,token)});let record=privateCache.get(name);if(!record){const {data:pub,error:pe}=await client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').limit(2);if(pe){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Ошибка загрузки: '+esc(pe.message)+'</p>';return;}if(pub?.length!==1){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось однозначно сопоставить запись. Проверьте название в админке.</p>';return;}const {data:priv,error:err}=await client.from('hub_settlement_private').select('commission,payment_terms,client_registration_terms,contact_name,contact_position,contact_phone,contact_telegram,contact_max,internal_notes').eq('settlement_id',pub[0].id).maybeSingle();if(err){if(token===detailToken&&!meeting)$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось получить данные: '+esc(err.message)+'</p>';return;}record=priv||{};privateCache.set(name,record);}if(token!==detailToken||meeting||$('hubVillageOverlay').hidden)return;
+let developerTerms=null;
+try{
+ const developerKey=String(d.partner||'').trim().toLocaleLowerCase('ru');
+ if(developerKey){
+  const {data:defaults,error:de}=await client.from('hub_developer_terms').select('commission,payment_terms,client_registration_terms,contact_name,contact_position,contact_phone,contact_telegram,contact_max,internal_notes').eq('developer_key',developerKey).maybeSingle();
+  if(de)console.warn('HUB developer terms:',de.message);
+  else developerTerms=defaults;
+ }
+}catch(error){console.warn('HUB developer terms:',error)}
+if(token!==detailToken||meeting||$('hubVillageOverlay').hidden)return;
+const localTerms=record;
+record={...developerTerms,...localTerms};
+for(const key of ['commission','payment_terms','client_registration_terms','contact_name','contact_position','contact_phone','contact_telegram','contact_max','internal_notes']){
+ if(!String(localTerms[key]||'').trim())record[key]=developerTerms?.[key]||'';
+}
+const pairs=[['Комиссия',record.commission],['Порядок выплаты',record.payment_terms],['Фиксация клиента',record.client_registration_terms],['Куратор',record.contact_name],['Должность',record.contact_position],['Телефон',record.contact_phone],['Telegram',record.contact_telegram],['MAX',record.contact_max],['Внутренние примечания',record.internal_notes]];$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3>'+(developerTerms?'<p class="hub-developer-inheritance">Общие условия девелопера · индивидуальные значения посёлка имеют приоритет.</p>':'')+pairs.map(([k,v])=>'<div class="hub-village-private-row"><span>'+esc(k)+'</span><strong>'+esc(v||'Уточнить')+'</strong></div>').join('');}
+function init(){if(!$('hubMeetingToggle'))return;window.addEventListener('hub:developer-terms-updated',()=>privateCache.clear());applyMeeting();$('hubMeetingToggle').onclick=()=>{if(meeting&&!confirm('Завершить встречу и снова показать внутреннюю информацию?'))return;meeting=!meeting;applyMeeting();if(!$('hubVillageOverlay').hidden){const n=$('hubVillageTitle').textContent;openDetail(n)} };$('hubProfileToggle').onclick=async()=>{const menu=$('hubProfileMenu');menu.hidden=!menu.hidden;$('hubProfileToggle').setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)await profile()};$('hubProfileAuthAction').onclick=()=>{$('hubProfileMenu').hidden=true;$('hub5AuthButton').click()};$('hubToolsToggle').onclick=()=>{const menu=$('hubToolsMenu'),toggle=$('hubToolsToggle');if(menu.parentElement!==document.body)document.body.appendChild(menu);const open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open){const r=toggle.getBoundingClientRect();menu.style.position='fixed';menu.style.top=(r.bottom+7)+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-238))+'px';menu.style.right='auto';}};for(const [id,target] of [['hubToolZouit','zouit'],['hubToolPlots','plots']])$(id).onclick=()=>{$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');document.querySelector('#hubTopnav [data-go="'+target+'"]').click();document.querySelectorAll('#hubTopnav [data-go]').forEach(b=>b.classList.remove('active'));$('hubToolsToggle').classList.add('active')};document.addEventListener('click',e=>{if(!e.target.closest('.hub-profile-wrap'))$('hubProfileMenu').hidden=true;if(!e.target.closest('.hub-tools-wrap')&&!e.target.closest('#hubToolsMenu')){$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');}const b=e.target.closest('[data-village-detail]');if(b){e.preventDefault();e.stopPropagation();openDetail(b.dataset.villageDetail)}} ,true);document.addEventListener('hub:open-settlement-detail',event=>{const name=event.detail?.name;if(typeof name==='string'&&name.length<=200)openDetail(name)});$('hubVillageClose').onclick=closeDetail;$('hubVillageContent').addEventListener('click',e=>{const tab=e.target.closest('[data-hub-sp-tab]');if(tab){setSettlementProfileTab(tab.dataset.hubSpTab);return}if(e.target.closest('[data-hub-sp-to-architecture]')){setSettlementProfileTab('architecture');return}if(e.target.closest('[data-hub-sp-houses]')){closeDetail();const btn=document.querySelector('#hubTopnav [data-go="projects"]');if(btn)btn.click();return}});$('hubVillageContent').addEventListener('keydown',e=>{const tabs=[...$('hubVillageContent').querySelectorAll('[data-hub-sp-tab]')],i=tabs.indexOf(document.activeElement);if(i<0)return;const next=e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1;if(next<0)return;e.preventDefault();setSettlementProfileTab(tabs[next].dataset.hubSpTab,true)});$('hubVillageOverlay').onclick=e=>{if(e.target===$('hubVillageOverlay'))closeDetail()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hubVillageOverlay').hidden)closeDetail()});document.addEventListener('click',e=>{if(e.target.closest('#hubTopnav [data-go]')&&!e.target.closest('.hub-legacy-tool'))$('hubToolsToggle').classList.remove('active')});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
@@ -2074,5 +2127,13 @@ body.hub-settlement-open{overflow:hidden}
 #villageDeveloperForm>h3{margin:0 0 8px}#villageDeveloperForm>p{font-size:12px;color:#6b7982;line-height:1.55}
 .v-admin-developer-button{border:1px solid #ffbd7d!important;border-radius:10px;background:#fff3e7!important;color:#915005!important;font-weight:800;cursor:pointer}
 .v-admin-inherit-note{background:#edf6fb;color:#35566b;padding:12px;border:1px solid #d6e8f3;border-radius:10px;font-size:12px;line-height:1.5}
+</style><style id="hub-deadline-monitor-css">
+.hub-settlement-deadline-warnings{background:#fff7e9;border:1px solid #f1d8ae;border-radius:12px;padding:13px 15px;margin-bottom:15px;line-height:1.55}
+.hub-settlement-deadline-warnings>strong{font-size:13px;color:#86510d;display:block;margin-bottom:7px}
+.hub-settlement-deadline-warning{font-size:12px;padding:7px 0;color:#7a4918}
+.hub-settlement-deadline-warning+.hub-settlement-deadline-warning{border-top:1px solid #eedcbb}
+.hub-settlement-deadline-warning.is-overdue{color:#a73529}
+.hub-settlement-deadline-warnings small{display:block;color:#9a7f64;margin-top:8px;font-size:10px}
+.hub-developer-inheritance{margin:7px 0 12px;color:#8b6a36;font-size:11px}
 </style></body>
 </html>
