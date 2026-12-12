@@ -111,11 +111,40 @@
       full.innerHTML = quick.innerHTML;
     }
   }
+  // Remember the exact village and active tab before opening a house project.
+  // Restore only when that specific house detail is explicitly dismissed.
+  let returnContext = null;
+  window.addEventListener('hub:house-detail-closed', event => {
+    const saved = returnContext;
+    if (!saved || String(event.detail?.projectId) !== String(saved.projectId)) return;
+    returnContext = null;
+    const nav = document.querySelector('#hubTopnav [data-go="settlements"]');
+    nav?.click();
+    document.dispatchEvent(new CustomEvent('hub:open-settlement-detail', {
+      detail: { name: saved.name }
+    }));
+    const currentTab = [...SETTLEMENT.querySelectorAll('[data-hub-sp-tab]')]
+      .find(x => x.dataset.hubSpTab === saved.tab);
+    currentTab?.click();
+    const modalBody = document.querySelector('#hubVillageOverlay .hub-village-modal');
+    const content = document.getElementById('hubVillageContent');
+    if (modalBody) modalBody.scrollTop = saved.modalScroll;
+    if (content) content.scrollTop = saved.contentScroll;
+  });
   SETTLEMENT.addEventListener('click', event => {
     const tileButton = event.target.closest('[data-style-house-id]');
     if (!tileButton || !SETTLEMENT.contains(tileButton)) return;
     const name = tileButton.dataset.styleHouseName;
     const id = tileButton.dataset.styleHouseId;
+    const activeTab = SETTLEMENT.querySelector('[data-hub-sp-tab][aria-selected="true"]');
+    const modalBody = document.querySelector('#hubVillageOverlay .hub-village-modal');
+    returnContext = {
+      projectId: id,
+      name: document.getElementById('hubVillageTitle')?.textContent?.trim() || '',
+      tab: activeTab?.dataset.hubSpTab || 'overview',
+      modalScroll: modalBody?.scrollTop || 0,
+      contentScroll: SETTLEMENT.scrollTop
+    };
     document.getElementById('hubVillageClose')?.click();
     document.querySelector('#hubTopnav [data-go="projects"]')?.click();
     document.getElementById('housesReset')?.click();
@@ -126,7 +155,8 @@
     }
     const card = [...document.querySelectorAll('#housesGrid [data-house-detail]')]
       .find(x => x.dataset.houseDetail === id);
-    card?.click();
+    if (card) card.click();
+    else returnContext = null;
   });
   const observer = new MutationObserver(records => {
     if (records.some(r => r.type === 'childList' && r.target === SETTLEMENT)) {
