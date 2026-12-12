@@ -2102,8 +2102,8 @@ body.hub-settlement-open{overflow:hidden}
 .hub-sp-house-cta{background:#ff8001;color:white;border:0;border-radius:11px;padding:12px 19px;font-weight:800;cursor:pointer}
 .hub-sp-house-cta:hover{background:#db6c00}
 .hub-sp-lead{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:stretch}
-.hub-sp-photo{border-radius:16px;overflow:hidden;min-height:290px;background:#f1f3f5}
-.hub-sp-photo img{width:100%;height:100%;max-height:390px;display:block;object-fit:cover}
+.hub-sp-photo{border-radius:16px;overflow:hidden;min-height:0;aspect-ratio:16/9;align-self:start;background:#f1f3f5}
+.hub-sp-photo img{width:100%;height:100%;max-height:none;display:block;object-fit:cover}
 .hub-settlement-no-photo{min-height:290px;display:grid;place-items:center;color:#8b9aa3;padding:30px;text-align:center}
 .hub-sp-lead-right{display:flex;flex-direction:column;gap:15px;min-width:0}
 .hub-sp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;background:#fcf7f1;border:1px solid #f1e8dd}
@@ -2132,7 +2132,7 @@ body.hub-settlement-open{overflow:hidden}
 .hub-sp-bottom{margin-top:22px;border-top:1px solid #eceff1;padding-top:18px}
 #hubVillageOverlay .hub-village-private{background:#fff8ef}
 @media(max-width:1020px){.hub-sp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-sp-lead{grid-template-columns:1.15fr 1fr}.hub-sp-photo{min-height:240px}}
-@media(max-width:700px){#hubVillageOverlay{padding:0}#hubVillageOverlay .hub-village-modal{height:100dvh;max-height:100dvh;width:100%;border-radius:0}#hubVillageOverlay .hub-village-head{padding:14px 16px}#hubVillageOverlay #hubVillageContent{padding:15px 14px 28px}.hub-sp-topline{align-items:flex-start;flex-direction:column}.hub-sp-house-cta{width:100%}.hub-sp-lead{grid-template-columns:1fr}.hub-sp-photo{min-height:210px;height:230px}.hub-sp-kpis strong{font-size:13px}.hub-sp-grid,.hub-sp-panel:not([data-hub-sp-panel="overview"]) .hub-sp-grid{grid-template-columns:1fr}.hub-sp-tabs button{padding:12px 13px}.hub-sp-price-block strong{font-size:22px}}
+@media(max-width:700px){#hubVillageOverlay{padding:0}#hubVillageOverlay .hub-village-modal{height:100dvh;max-height:100dvh;width:100%;border-radius:0}#hubVillageOverlay .hub-village-head{padding:14px 16px}#hubVillageOverlay #hubVillageContent{padding:15px 14px 28px}.hub-sp-topline{align-items:flex-start;flex-direction:column}.hub-sp-house-cta{width:100%}.hub-sp-lead{grid-template-columns:1fr}.hub-sp-photo{min-height:0;height:230px;aspect-ratio:auto}.hub-sp-kpis strong{font-size:13px}.hub-sp-grid,.hub-sp-panel:not([data-hub-sp-panel="overview"]) .hub-sp-grid{grid-template-columns:1fr}.hub-sp-tabs button{padding:12px 13px}.hub-sp-price-block strong{font-size:22px}}
 </style>
 <style id="hub-settlement-polish-css">
 .hub-sp-arch-summary{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.hub-sp-arch-summary .hub-sp-chip{margin:0}.hub-sp-style-chips{display:flex;gap:7px;flex-wrap:wrap}.hub-sp-style-chips span{font-size:11px;font-weight:750;border:1px solid #e8dfd3;border-radius:20px;background:#fff9f0;padding:7px 10px;color:#86511d}.hub-sp-text-button{background:none;border:0;color:#ba6206;font-weight:800;font-size:12px;margin:17px 0 0;padding:0;cursor:pointer}
