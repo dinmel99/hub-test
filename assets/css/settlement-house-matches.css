@@ -1,0 +1,38 @@
+
+/* ED e M HUB | Settlement architecture previews: sourced from published house projects */
+.hub-sp-style-preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:17px 0 0}
+.hub-sp-style-preview-title,.hub-sp-style-disclaimer{grid-column:1/-1}
+.hub-sp-style-preview-title{font-size:11px;font-weight:800;color:#3c5060;margin:0 0 2px}
+.hub-sp-style-disclaimer{font-size:10px;line-height:1.55;color:#748996;margin:9px 0 0}
+.hub-sp-style-loading{color:#7b8b93;font-size:12px;grid-column:1/-1}
+.hub-sp-style-group{min-width:0}
+.hub-sp-style-group-head{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px}
+.hub-sp-style-group-head strong{font-size:12px;line-height:1.35;color:#344a56;overflow-wrap:anywhere}
+.hub-sp-style-group-head small{font-size:10px;color:#85949b;white-space:nowrap}
+.hub-sp-style-preview .hub-sp-style-group-head{display:block}
+.hub-sp-style-preview .hub-sp-style-group-head strong{font-size:10px}
+.hub-sp-style-preview .hub-sp-style-group-head small{display:none}
+.hub-sp-style-house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.hub-sp-style-preview .hub-sp-style-house-grid{grid-template-columns:1fr}
+.hub-sp-style-house{display:block;text-align:left;width:100%;min-width:0;padding:0;border:1px solid #e3eaf0;border-radius:11px;background:#fff;cursor:pointer;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .15s}
+.hub-sp-style-house:hover{border-color:#ff8001;box-shadow:0 5px 16px #2b3d4c16;transform:translateY(-2px)}
+.hub-sp-style-house:focus-visible{outline:2px solid #ff8001;outline-offset:2px}
+.hub-sp-style-image{display:block;width:100%;height:130px;background:#edf1f3;overflow:hidden}
+.hub-sp-style-image img{width:100%;height:100%;object-fit:cover;display:block}
+.hub-sp-style-house.compact .hub-sp-style-image{height:83px}
+.hub-sp-style-no-photo{display:grid;place-items:center;width:100%;height:100%;font-size:26px;color:#9eb0bc}
+.hub-sp-style-house-meta{display:grid;gap:4px;padding:10px}
+.hub-sp-style-house-meta strong{font-size:12px;line-height:1.35;color:#263946;overflow-wrap:anywhere}
+.hub-sp-style-house-meta small{font-size:11px;color:#788b98}
+.hub-sp-style-house.compact .hub-sp-style-house-meta{padding:7px}
+.hub-sp-style-house.compact .hub-sp-style-house-meta strong{font-size:10px}
+.hub-sp-style-house.compact .hub-sp-style-house-meta small{font-size:10px}
+.hub-sp-style-house-empty{display:flex;align-items:center;justify-content:center;text-align:center;min-height:110px;padding:10px;background:#f7f9fa;border:1px dashed #dfe7ed;border-radius:10px;color:#80919c;font-size:11px;line-height:1.45}
+.hub-sp-style-preview .hub-sp-style-house-empty{min-height:115px;font-size:10px}
+.hub-sp-style-full{border-top:1px solid #e8edf1;padding:20px 0 0;margin-top:20px;display:grid;gap:15px}
+.hub-sp-style-full h3{margin:0;font-size:17px;color:#2e414d}
+.hub-sp-style-full .hub-sp-style-disclaimer{font-size:12px;margin:0}
+.hub-sp-style-full .hub-sp-style-group{background:#fbfcfd;border:1px solid #edf0f3;border-radius:12px;padding:14px}
+@media(max-width:900px){.hub-sp-style-house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.hub-sp-style-preview{grid-template-columns:repeat(3,minmax(0,1fr))}.hub-sp-style-house-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.hub-sp-style-preview{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-sp-style-house-grid{grid-template-columns:1fr}}

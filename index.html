@@ -80,6 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
+<link rel="stylesheet" href="assets/css/settlement-house-matches.css">
 </head>
 <body>
 <div id="hub5102Gate" role="region" aria-label="Вход в ИЖС HUB"><div class="hub5102-nav"><img class="edem-gate-logo" src="assets/images/brand/edem-hub-logo-tight.png" alt="ED e M HUB"></div><div class="hub5102-center"><section class="hub5102-card" id="hub5102AuthCard"><h1>Добро пожаловать</h1><p>Войдите или зарегистрируйтесь, чтобы получить доступ к инструментам ИЖС.</p><div class="hub5102-tabs" role="tablist"><button type="button" id="hub5102LoginTab" aria-selected="true">Вход</button><button type="button" id="hub5102RegTab" aria-selected="false">Регистрация</button></div><form id="hub5102LoginForm" method="post" action="javascript:void(0)"><label class="hub5102-field">Email<input name="email" type="email" required autocomplete="username" placeholder="agent@example.ru"></label><label class="hub5102-field">Пароль<input name="password" type="password" required autocomplete="current-password" placeholder="Введите пароль"></label><button class="hub5102-primary" type="submit">Войти в HUB</button></form><form method="post" action="javascript:void(0)" id="hub5102RegForm" class="hub5102-hide"><label class="hub5102-field">Фамилия, имя, отчество<input name="full_name" required minlength="5" maxlength="140" autocomplete="name" placeholder="Иванов Иван Иванович"></label><label class="hub5102-field">Номер телефона<input name="phone" type="tel" required autocomplete="tel" placeholder="+7 999 000-00-00"></label><label class="hub5102-field">Email<input name="email" type="email" required autocomplete="email" placeholder="agent@example.ru"></label><label class="hub5102-field">Пароль<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label class="hub5102-field">Повторите пароль<input name="password_confirm" type="password" minlength="8" required autocomplete="new-password"></label><button class="hub5102-primary" type="submit">Отправить заявку</button><p style="font-size:12px;margin-top:14px">Доступ откроется только после одобрения администратором.</p></form><div id="hub5102Message" class="hub5102-message" aria-live="polite">Проверяем авторизацию…</div></section><section class="hub5102-card hub5102-pending hub5102-hide" id="hub5106EmailCard" aria-live="polite"><div style="font-size:42px;color:#FF8001;margin-bottom:12px">✉</div><h1>Подтвердите электронную почту</h1><p>Мы отправили письмо со ссылкой для подтверждения на <strong id="hub5106EmailAddress"></strong>.</p><p>Перейдите по ссылке в письме. После подтверждения почты и одобрения администратором вы сможете войти в ИЖС HUB.</p><p style="font-size:12px;color:#637380">Не нашли письмо? Проверьте папку «Спам».</p><button type="button" class="hub5102-primary" id="hub5106BackLogin">Вернуться ко входу</button></section><section class="hub5102-card hub5102-pending hub5102-hide" id="hub5102PendingCard"><h1>Заявка на рассмотрении</h1><p id="hub5102PendingText">Администратор ещё не одобрил доступ.</p><a id="hub5102PartnerLink" class="hub5102-secondary hub5102-hide" href="partner.html" style="display:inline-block;text-decoration:none;margin:5px">Перейти в кабинет партнёра</a><button type="button" class="hub5102-secondary" id="hub5102Recheck">Проверить доступ</button><button type="button" class="hub5102-secondary" id="hub5102Logout">Выйти из аккаунта</button></section></div><div class="hub5102-note">Доступ только для сотрудников и одобренных агентов · ИЖС HUB</div></div>
@@ -335,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <label>Тип объекта<select id="filterType"><option value="">Все типы</option></select></label>
           <label>Направление<select id="filterDirection"><option value="">Все направления</option></select></label>
           <label>Км от МКАД (максимум)<input id="filterKm" type="number" min="0" step="5" placeholder="Например, 40 км" /></label>
-          <button class="clear-filters" id="clearFilters" type="button">Сбросить фильтры</button>
+          <label>Газ<select id="filterVillageGas"><option value="">Любой статус</option><option value="connected">Подключён</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Вода<select id="filterVillageWater"><option value="">Любой статус</option><option value="connected">Подключена</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Архитектурный код<select id="filterVillageArch"><option value="">Любой статус</option><option value="yes">Обязателен</option><option value="no">Не обязателен</option></select></label><label>Взносы до, ₽/мес.<input type="number" id="filterVillageFee" min="0" step="500" placeholder="Например, 10000"></label><button class="clear-filters" id="clearFilters" type="button">Сбросить фильтры</button>
           <button type="button" id="btnToggleSplit" class="hub-map-toggle" role="switch" aria-checked="true" aria-label="Показать карту"><span class="hub-map-toggle-label">Показать карту</span><span class="hub-switch-track"><span class="hub-switch-thumb"></span></span></button>
         </div>
         <div class="catalog-mode"><span>Найденные предложения</span><div class="hub-engine-switch" hidden role="group" aria-label="Движок карты"><button type="button" id="hubUseLeaflet" class="active" aria-pressed="true">Leaflet</button><button type="button" id="hubUseYandex" aria-pressed="false">Яндекс</button></div></div>
@@ -678,7 +679,7 @@ async function loadSettlementsOnce(){
     );
     const {data: sbRows, error: sbError} = await settlementsClient
       .from('hub_settlements')
-      .select('id,name,partner,direction,highway,km,status,type,price_land,price_house,price_townhouse,min_plot_sotka,price_per_sotka_rub,price_data_status,klass,site,notes,photo,badge,lat,lon')
+      .select('id,name,partner,direction,highway,km,status,type,price_land,price_house,price_townhouse,min_plot_sotka,price_per_sotka_rub,price_data_status,klass,site,notes,photo,badge,lat,lon,electricity_status,electricity_kw,gas_status,water_status,sewer_status,internet_status,architecture_code_status,architecture_rules,architecture_rules_url,monthly_fee_rub,monthly_fee_includes,one_time_fees,infrastructure_checked_at,infrastructure_source_url,electricity_planned_period,gas_planned_period,water_planned_period,sewer_planned_period,internet_planned_period,presentation_url,masterplan_url,price_source_url,engineering_docs_url,service_rules_url')
       .eq('visibility', 'published')
       .order('is_pinned', {ascending:false})
       .order('sort_priority', {ascending:true})
@@ -705,6 +706,20 @@ async function loadSettlementsOnce(){
 }
 
 // Нормализация типов только для фильтра; исходные значения в Supabase сохраняются.
+
+function hubSettlementSellsPlots(d){
+ const raw=String(d?.type||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е');
+ // Mixed "Дома и участки" still offers standalone plots; house-only and townhouse-only do not.
+ return /участ|земельн|земля/.test(raw);
+}
+function hubSettlementFormat(d){
+ const raw=String(d?.type||'').toLocaleLowerCase('ru').replace(/ё/g,'е');
+ if(/таунхаус|таунхауз|townhouse/.test(raw))return 'townhouses';
+ if(hubSettlementSellsPlots(d)&&/дом|коттедж|вилл|дуплекс/.test(raw))return 'mixed';
+ if(hubSettlementSellsPlots(d))return 'plots';
+ if(/дом|коттедж|дач|вилл|дуплекс/.test(raw))return 'houses';
+ return 'other';
+}
 function hubObjectTypes(d){
   const raw=String(d.type||'').toLowerCase().replace(/ё/g,'е');
   const result=new Set();
@@ -745,18 +760,39 @@ function hubSettlementExtra(d){const a=[];
  if(hubPriceValue(d.price_per_sotka_rub))a.push('Сотка от '+hubRub(d.price_per_sotka_rub));
  return a;
 }
+
+function hubSettlementDeadlineReview(d){
+ const now=new Date(),issues=[];
+ for(const [key,name] of [['electricity','Электричество'],['gas','Газ'],['water','Вода'],['sewer','Канализация'],['internet','Интернет']]){
+  if(d[key+'_status']!=='planned')continue;
+  const m=String(d[key+'_planned_period']||'').trim().match(/^([IVX]{1,4}|[1-4])\s*(?:кв\.?|квартал)\s*(20\d{2})$/i);
+  if(!m)continue;
+  const q=({I:1,II:2,III:3,IV:4})[m[1].toUpperCase()]||Number(m[1]);
+  if(!Number.isInteger(q)||q<1||q>4)continue;
+  const due=new Date(Number(m[2]),q*3,0,23,59,59,999);
+  const remaining=Math.ceil((due-now)/86400000);
+  if(remaining<=45)issues.push({name,overdue:remaining<0,period:d[key+'_planned_period']});
+ }
+ return issues;
+}
+function settlementQuickFacts(d){const a=[];if(d.gas_status)a.push('Газ: '+({connected:'подключён',border:'по границе',planned:'планируется',absent:'нет'}[d.gas_status]||'неизвестно'));if(d.water_status)a.push('Вода: '+({connected:'подключена',border:'по границе',planned:'планируется',absent:'нет'}[d.water_status]||'неизвестно'));if(d.monthly_fee_rub!==null&&d.monthly_fee_rub!==undefined)a.push('Взносы: '+Number(d.monthly_fee_rub).toLocaleString('ru-RU')+' ₽/мес.');if(hubSettlementSellsPlots(d)&&d.architecture_code_status==='yes')a.push('Архитектурный код');return a.slice(0,3).map(x=>'<span>'+escapeHtml(x)+'</span>').join('')}
 function renderSettlementsList(){
   const q = (document.getElementById('settlementsSearch').value||'').toLowerCase().trim();
   const klass = document.getElementById('filterClass').value;
   const type = document.getElementById('filterType').value;
   const direction = document.getElementById('filterDirection').value;
   const km = numericValue(document.getElementById('filterKm').value);
+  const gas=document.getElementById('filterVillageGas').value,water=document.getElementById('filterVillageWater').value,arch=document.getElementById('filterVillageArch').value,fee=numericValue(document.getElementById('filterVillageFee').value);
   const body = document.getElementById('settlementsListBody');
   const rows = SETTLEMENTS_DATA.filter(d=>{
     if(q && !String(d.name||'').toLowerCase().includes(q)) return false;
     if(klass && String(d.klass||'').trim()!==klass) return false;
     if(type && !hubObjectTypes(d).has(type)) return false;
     if(direction && d.direction !== direction) return false;
+    if(gas && d.gas_status!==gas)return false;
+    if(water && d.water_status!==water)return false;
+    if(arch && (!hubSettlementSellsPlots(d)||d.architecture_code_status!==arch))return false;
+    if(fee!==null&&(d.monthly_fee_rub===null||d.monthly_fee_rub===undefined||Number(d.monthly_fee_rub)>fee))return false;
     const distance = numericValue(d.km);
     if(km!==null && (distance===null || distance>km)) return false;
     return true;
@@ -777,7 +813,7 @@ function renderSettlementsList(){
       <div class="card-details"><div class="card-partner">${escapeHtml(d.partner||'Партнёрский посёлок')}</div>
       <h3>${escapeHtml(d.name)}</h3>
       <div class="card-meta">${escapeHtml([d.klass,d.type,d.direction,d.highway,d.km ? d.km+' км от МКАД' : ''].filter(Boolean).join(' · '))}</div>
-      <div class="hub-price-extras">${extra}</div><div class="card-bottom"><div>${land?'<div class="card-price">'+land+'</div>':''}${house}</div><button class="pickbtn" data-name="${escapeHtml(d.name)}" data-idx="${i}" type="button">+ В подборку</button></div>
+      <div class="hub-price-extras">${extra}</div>${hubSettlementDeadlineReview(d).length?`<div class="hub-deadline-catalog-flag">${hubSettlementDeadlineReview(d).some(x=>x.overdue)?"⚠ Перепроверить плановые сроки":"◷ Скоро плановый срок сетей"}</div>`:""}<div class="hub-village-quickfacts">${settlementQuickFacts(d)}</div><div class="card-bottom"><div>${land?'<div class="card-price">'+land+'</div>':''}${house}</div><button class="pickbtn" data-name="${escapeHtml(d.name)}" data-idx="${i}" type="button">+ В подборку</button></div>
       <button class="hub-village-detail-trigger" type="button" data-village-detail="${escapeHtml(d.name)}">Подробнее о посёлке →</button>${site}</div></article>`;
   }).join('');
   body.querySelectorAll('.property-card').forEach(card=>card.addEventListener('click',e=>{if(e.target.closest('button,a'))return; focusCurrentSettlement(rows[Number(card.dataset.index)]);card.classList.add('is-focused');}));
@@ -795,9 +831,9 @@ function renderSettlementsList(){
   });
   refreshSettlementsPickState();
 }
-let hubFilterTimer; ['settlementsSearch','filterClass','filterType','filterDirection','filterKm'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{clearTimeout(hubFilterTimer);hubFilterTimer=setTimeout(renderSettlementsList,180);}));
+let hubFilterTimer; ['settlementsSearch','filterClass','filterType','filterDirection','filterKm','filterVillageGas','filterVillageWater','filterVillageArch','filterVillageFee'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{clearTimeout(hubFilterTimer);hubFilterTimer=setTimeout(renderSettlementsList,180);}));
 document.getElementById('clearFilters').addEventListener('click',()=>{
-  ['settlementsSearch','filterClass','filterType','filterDirection','filterKm'].forEach(id=>document.getElementById(id).value='');
+  ['settlementsSearch','filterClass','filterType','filterDirection','filterKm','filterVillageGas','filterVillageWater','filterVillageArch','filterVillageFee'].forEach(id=>document.getElementById(id).value='');
   renderSettlementsList();
 });
 const hubFullscreenBtn=document.getElementById('hubFullscreenBtn');
@@ -1320,15 +1356,112 @@ document.getElementById('hubUseYandex').addEventListener('click',()=>switchMapEn
 </script>
 <script id="houses5js" src="assets/js/house-projects.js"></script><dialog id="hub5AuthDialog" class="hub5-auth-dialog"><h2>Вход в HUB</h2><p style="color:#73808b;font-size:13px">Введи почту и пароль учётной записи Supabase.</p><form id="hub5AuthForm" method="post" action="javascript:void(0)"><input id="hub5Email" name="email" type="email" placeholder="Почта" autocomplete="username"><input id="hub5Password" name="password" type="password" placeholder="Пароль" autocomplete="current-password"><div style="display:flex;gap:9px;justify-content:flex-end;margin-top:12px"><button type="button" id="hub5Cancel">Отмена</button><button type="submit" id="hub5Login" class="primary">Войти</button></div></form><button type="button" class="h510-secondary" id="hub510RegisterOpen">Зарегистрироваться как агент</button></dialog>
 <script id="hub-practice-js" src="assets/js/practice.js"></script>
-<script id="hub-partners-js" src="assets/js/partners.js"></script><style>.v-admin-overlay[hidden],#villageAdminForm[hidden]{display:none!important}.v-admin-overlay{position:fixed;inset:0;background:#0c1725aa;z-index:30000;display:flex;justify-content:center;align-items:center;padding:20px}.v-admin-modal{background:white;border-radius:22px;width:min(1100px,100%);max-height:92vh;overflow:auto;padding:24px;box-shadow:0 30px 70px #0003}.v-admin-head{display:flex;justify-content:space-between;align-items:center}.v-admin-head h2{margin:0 0 6px}.v-admin-head small{color:#6e8190}.v-admin-head button,.v-admin-toolbar button,.v-admin-row button,.v-admin-actions button{border:1px solid #dfe6eb;background:#fff;border-radius:10px;padding:10px 13px;cursor:pointer;font-weight:750}.v-admin-toolbar{display:flex;gap:12px;margin:18px 0}.v-admin-toolbar input{flex:1;padding:12px;border:1px solid #dfe6eb;border-radius:12px}.v-admin-toolbar button,#villageAdminSave{background:#ff8001;color:white;border-color:#ff8001}.v-admin-rows{max-height:43vh;overflow:auto}.v-admin-row{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid #e8edf0}.v-admin-row strong{flex:1}.v-admin-row small{color:#728390}.v-admin-msg{color:#bb5700;margin:10px 0}.v-admin-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.v-admin-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:750;color:#506374}.v-admin-fields input,.v-admin-fields textarea,.v-admin-flags select{border:1px solid #dfe6eb;border-radius:10px;padding:10px;width:100%;font:inherit;color:#17232e}.v-admin-fields .wide{grid-column:1/-1}.v-admin-flags{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:18px 0}.v-admin-actions{display:flex;justify-content:flex-end;gap:10px}@media(max-width:720px){.v-admin-fields{grid-template-columns:1fr}.v-admin-modal{padding:15px}.v-admin-row{flex-wrap:wrap}}</style><div id="villageAdminOverlay" class="v-admin-overlay" hidden><section class="v-admin-modal"><header class="v-admin-head"><div><h2>Управление посёлками</h2><small>Изменения сохраняются в Supabase. Только для администратора.</small></div><button type="button" id="villageAdminClose">✕</button></header><div id="villageAdminMessage" class="v-admin-msg"></div><div class="v-admin-toolbar"><input id="villageAdminSearch" placeholder="Найти посёлок…"><button id="villageAdminNew" type="button">+ Новый посёлок</button></div><div id="villageAdminRows" class="v-admin-rows"></div><form id="villageAdminForm" hidden><input type="hidden" name="id"><h3 id="villageAdminFormTitle">Редактирование посёлка</h3><div class="v-admin-fields">
-<label>Название *<input name="name" required ></label><label>Девелопер<input name="partner" ></label><label>Направление<input name="direction" ></label><label>Шоссе<input name="highway" ></label><label>Км от МКАД<input name="km" ></label><label>Статус<input name="status" ></label><label>Тип<input name="type" ></label><label>Класс<input name="klass" ></label><label>Цена участка, млн ₽<input name="price_land" ></label><label>Цена дома, млн ₽<input name="price_house" ></label><label>Сайт<input name="site" ></label><label>URL фотографии<input name="photo" ></label><label>Широта<input name="lat" ></label><label>Долгота<input name="lon" ></label><label>Бейдж<input name="badge" ></label><label>Приоритет (меньше = выше)<input name="sort_priority" ></label><label>Комиссия (только агентам)<input name="commission" ></label><label>Когда выплачивается комиссия<input name="payment_terms" ></label><label>Как фиксировать клиента<input name="client_registration_terms" ></label><label>Куратор / ФИО<input name="contact_name" ></label><label>Должность<input name="contact_position" ></label><label>Телефон<input name="contact_phone" ></label><label>Telegram<input name="contact_telegram" ></label><label>MAX<input name="contact_max" ></label><label class="wide">Описание / преимущества<textarea name="notes" rows="3"></textarea></label><label class="wide">Внутренние заметки<textarea name="internal_notes" rows="3"></textarea></label></div><div class="v-admin-flags"><label><input type="checkbox" name="is_top"> ТОП</label><label><input type="checkbox" name="is_pinned"> Закрепить</label><label>Публикация <select name="visibility"><option value="published">Опубликован</option><option value="draft">Черновик</option><option value="archived">Архив</option></select></label></div><div class="v-admin-actions"><button type="button" id="villageAdminCancel">Отмена</button><button type="submit" id="villageAdminSave">Сохранить</button></div></form></section></div><script id="hub-village-admin">(()=>{'use strict';const $=id=>document.getElementById(id),U='https://vnkxhmvjsgaogxwpwgla.supabase.co',K='sb_publishable_pHSDyJPe_fR83Jk6_c82JQ_J2o-rhhZ';let db,admin=false,rows=[],priv={},current=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const msg=s=>$('villageAdminMessage').textContent=s;const pub=['name','partner','direction','highway','km','status','type','klass','price_land','price_house','site','photo','lat','lon','badge','notes'];const secret=['commission','payment_terms','client_registration_terms','contact_name','contact_position','contact_phone','contact_telegram','contact_max','internal_notes'];
+<script id="hub-partners-js" src="assets/js/partners.js"></script><style>.v-admin-overlay[hidden],#villageAdminForm[hidden]{display:none!important}.v-admin-overlay{position:fixed;inset:0;background:#0c1725aa;z-index:30000;display:flex;justify-content:center;align-items:center;padding:20px}.v-admin-modal{background:white;border-radius:22px;width:min(1100px,100%);max-height:92vh;overflow:auto;padding:24px;box-shadow:0 30px 70px #0003}.v-admin-head{display:flex;justify-content:space-between;align-items:center}.v-admin-head h2{margin:0 0 6px}.v-admin-head small{color:#6e8190}.v-admin-head button,.v-admin-toolbar button,.v-admin-row button,.v-admin-actions button{border:1px solid #dfe6eb;background:#fff;border-radius:10px;padding:10px 13px;cursor:pointer;font-weight:750}.v-admin-toolbar{display:flex;gap:12px;margin:18px 0}.v-admin-toolbar input{flex:1;padding:12px;border:1px solid #dfe6eb;border-radius:12px}.v-admin-toolbar button,#villageAdminSave{background:#ff8001;color:white;border-color:#ff8001}.v-admin-rows{max-height:43vh;overflow:auto}.v-admin-row{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid #e8edf0}.v-admin-row strong{flex:1}.v-admin-row small{color:#728390}.v-admin-msg{color:#bb5700;margin:10px 0}.v-admin-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.v-admin-fields label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:750;color:#506374}.v-admin-fields input,.v-admin-fields textarea,.v-admin-flags select{border:1px solid #dfe6eb;border-radius:10px;padding:10px;width:100%;font:inherit;color:#17232e}.v-admin-fields .wide{grid-column:1/-1}.v-admin-flags{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:18px 0}.v-admin-actions{display:flex;justify-content:flex-end;gap:10px}@media(max-width:720px){.v-admin-fields{grid-template-columns:1fr}.v-admin-modal{padding:15px}.v-admin-row{flex-wrap:wrap}}</style><div id="villageAdminOverlay" class="v-admin-overlay" hidden><section class="v-admin-modal"><header class="v-admin-head"><div><h2>Управление посёлками</h2><small>Изменения сохраняются в Supabase. Только для администратора.</small></div><button type="button" id="villageAdminClose">✕</button></header><div id="villageAdminMessage" class="v-admin-msg"></div><div id="villageAdminAlerts" class="v-admin-deadline-alerts" aria-live="polite"></div><div class="v-admin-toolbar"><input id="villageAdminSearch" placeholder="Найти посёлок…"><button id="villageAdminNew" type="button">+ Новый посёлок</button><button id="villageDeveloperEdit" type="button" class="v-admin-developer-button">⚙ Общие условия девелопера</button></div><form id="villageDeveloperForm" hidden>
+<h3>Общие партнёрские условия девелопера</h3>
+<p>Применяются ко всем его посёлкам, если соответствующее поле у конкретного посёлка не заполнено. Индивидуальная комиссия и другие локальные условия имеют приоритет.</p>
+<div class="v-admin-fields"><label class="wide">Девелопер<select name="developer_name" required id="villageDeveloperPicker"><option value="">Выберите девелопера</option></select></label>
+<label class="">Комиссия по умолчанию<input name="commission"></label><label class="wide">Порядок выплат<textarea name="payment_terms" rows="2"></textarea></label><label class="wide">Правила фиксации<textarea name="client_registration_terms" rows="2"></textarea></label><label class="">Контакт / куратор<input name="contact_name"></label><label class="">Должность<input name="contact_position"></label><label class="">Телефон<input name="contact_phone"></label><label class="">Telegram<input name="contact_telegram"></label><label class="">MAX<input name="contact_max"></label><label class="wide">Внутренние примечания<textarea name="internal_notes" rows="2"></textarea></label>
+</div><div class="v-admin-actions"><button type="button" id="villageDeveloperCancel">Отмена</button><button type="submit" id="villageDeveloperSave">Сохранить общие условия</button></div></form><div id="villageAdminRows" class="v-admin-rows"></div><form id="villageAdminForm" hidden><input type="hidden" name="id"><h3 id="villageAdminFormTitle">Редактирование посёлка</h3><div class="v-admin-fields">
+<label>Название *<input name="name" required ></label><label>Девелопер<input name="partner" ></label><label>Направление<input name="direction" ></label><label>Шоссе<input name="highway" ></label><label>Км от МКАД<input name="km" ></label><label>Статус<input name="status" ></label><label>Тип<input name="type" list="villageSettlementTypes" placeholder="Например, Участки"><datalist id="villageSettlementTypes"><option value="Участки"><option value="Дома"><option value="Дома и участки"><option value="Таунхаус"></datalist></label><label>Класс<input name="klass" ></label><label>Цена участка, млн ₽<input name="price_land" ></label><label>Цена дома, млн ₽<input name="price_house" ></label><label>Сайт<input name="site" ></label><label>URL фотографии<input name="photo" ></label><label>Широта<input name="lat" ></label><label>Долгота<input name="lon" ></label><label>Бейдж<input name="badge" ></label><label>Приоритет (меньше = выше)<input name="sort_priority" ></label><div class="v-admin-inherit-note wide">Индивидуальные партнёрские условия: заполняй только отличающиеся поля. Пустое поле берётся из общих условий девелопера, если они заданы.</div><label>Комиссия (индивидуальная, приоритет)<input name="commission" ></label><label>Когда выплачивается комиссия<input name="payment_terms" ></label><label>Как фиксировать клиента<input name="client_registration_terms" ></label><label>Куратор / ФИО<input name="contact_name" ></label><label>Должность<input name="contact_position" ></label><label>Телефон<input name="contact_phone" ></label><label>Telegram<input name="contact_telegram" ></label><label>MAX<input name="contact_max" ></label><label class="wide">Описание / преимущества<textarea name="notes" rows="3"></textarea></label><label class="wide">Внутренние заметки<textarea name="internal_notes" rows="3"></textarea></label></div><fieldset class="v-admin-infrastructure"><legend>Коммуникации</legend><p>По границе ≠ подключено к дому. Если нет подтверждения, оставьте «Нет данных».</p><div class="v-admin-fields"><label>Электричество<select name="electricity_status"><option value="">Нет данных</option><option value="connected">Подключено</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><div class="v-admin-planned-period" data-planned-for="electricity" hidden><span class="v-admin-planned-title">Плановый срок · электричество</span><div class="v-admin-quarter-controls"><label>Квартал<select data-planned-quarter="electricity"><option value="">Не выбран</option><option value="I">I квартал</option><option value="II">II квартал</option><option value="III">III квартал</option><option value="IV">IV квартал</option><option value="other">Другой срок</option></select></label><label>Год<select data-planned-year="electricity"><option value="">Не выбран</option></select></label></div><input name="electricity_planned_period" type="hidden"><label data-planned-custom="electricity" hidden>Уточнённая формулировка срока<input type="text" data-planned-custom-input="electricity" maxlength="60" placeholder="Например, декабрь 2027"></label><small>Выбери квартал и год. Срок сохранится автоматически.</small></div><label>Газ<select name="gas_status"><option value="">Нет данных</option><option value="connected">Подключено</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><div class="v-admin-planned-period" data-planned-for="gas" hidden><span class="v-admin-planned-title">Плановый срок · газ</span><div class="v-admin-quarter-controls"><label>Квартал<select data-planned-quarter="gas"><option value="">Не выбран</option><option value="I">I квартал</option><option value="II">II квартал</option><option value="III">III квартал</option><option value="IV">IV квартал</option><option value="other">Другой срок</option></select></label><label>Год<select data-planned-year="gas"><option value="">Не выбран</option></select></label></div><input name="gas_planned_period" type="hidden"><label data-planned-custom="gas" hidden>Уточнённая формулировка срока<input type="text" data-planned-custom-input="gas" maxlength="60" placeholder="Например, декабрь 2027"></label><small>Выбери квартал и год. Срок сохранится автоматически.</small></div><label>Водоснабжение<select name="water_status"><option value="">Нет данных</option><option value="connected">Подключено</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><div class="v-admin-planned-period" data-planned-for="water" hidden><span class="v-admin-planned-title">Плановый срок · водоснабжение</span><div class="v-admin-quarter-controls"><label>Квартал<select data-planned-quarter="water"><option value="">Не выбран</option><option value="I">I квартал</option><option value="II">II квартал</option><option value="III">III квартал</option><option value="IV">IV квартал</option><option value="other">Другой срок</option></select></label><label>Год<select data-planned-year="water"><option value="">Не выбран</option></select></label></div><input name="water_planned_period" type="hidden"><label data-planned-custom="water" hidden>Уточнённая формулировка срока<input type="text" data-planned-custom-input="water" maxlength="60" placeholder="Например, декабрь 2027"></label><small>Выбери квартал и год. Срок сохранится автоматически.</small></div><label>Канализация<select name="sewer_status"><option value="">Нет данных</option><option value="connected">Подключено</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><div class="v-admin-planned-period" data-planned-for="sewer" hidden><span class="v-admin-planned-title">Плановый срок · канализация</span><div class="v-admin-quarter-controls"><label>Квартал<select data-planned-quarter="sewer"><option value="">Не выбран</option><option value="I">I квартал</option><option value="II">II квартал</option><option value="III">III квартал</option><option value="IV">IV квартал</option><option value="other">Другой срок</option></select></label><label>Год<select data-planned-year="sewer"><option value="">Не выбран</option></select></label></div><input name="sewer_planned_period" type="hidden"><label data-planned-custom="sewer" hidden>Уточнённая формулировка срока<input type="text" data-planned-custom-input="sewer" maxlength="60" placeholder="Например, декабрь 2027"></label><small>Выбери квартал и год. Срок сохранится автоматически.</small></div><label>Интернет<select name="internet_status"><option value="">Нет данных</option><option value="connected">Подключено</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><div class="v-admin-planned-period" data-planned-for="internet" hidden><span class="v-admin-planned-title">Плановый срок · интернет</span><div class="v-admin-quarter-controls"><label>Квартал<select data-planned-quarter="internet"><option value="">Не выбран</option><option value="I">I квартал</option><option value="II">II квартал</option><option value="III">III квартал</option><option value="IV">IV квартал</option><option value="other">Другой срок</option></select></label><label>Год<select data-planned-year="internet"><option value="">Не выбран</option></select></label></div><input name="internet_planned_period" type="hidden"><label data-planned-custom="internet" hidden>Уточнённая формулировка срока<input type="text" data-planned-custom-input="internet" maxlength="60" placeholder="Например, декабрь 2027"></label><small>Выбери квартал и год. Срок сохранится автоматически.</small></div><label>Мощность электричества, кВт<input name="electricity_kw" type="number" min="0" step=".1"></label></div></fieldset><fieldset class="v-admin-infrastructure" id="villageAdminArchitecture"><legend>Архитектурный регламент</legend><p class="v-admin-architecture-hint">Заполняется для посёлков с продажей отдельных участков. Для домов и таунхаусов раздел не показывается в карточке; существующие данные сохраняются.</p><div class="v-admin-fields"><label>Архитектурный код<select name="architecture_code_status"><option value="">Неизвестно</option><option value="yes">Обязателен</option><option value="no">Не обязателен</option></select></label><label class="wide">Требования и ограничения<textarea name="architecture_rules" rows="3" placeholder="Стиль, фасад, кровля, этажность…"></textarea></label><label class="wide">Ссылка на регламент<input type="url" name="architecture_rules_url"></label></div></fieldset><fieldset class="v-admin-infrastructure"><legend>Взносы и источники</legend><div class="v-admin-fields"><label>Ежемесячные взносы, ₽<input name="monthly_fee_rub" type="number" min="0" step="1" placeholder="0 только если подтверждено"></label><label class="wide">Что включено в ежемесячные взносы<textarea name="monthly_fee_includes" rows="2"></textarea></label><label class="wide">Разовые платежи и подключения<textarea name="one_time_fees" rows="2"></textarea></label><label>Дата проверки<input name="infrastructure_checked_at" type="date"></label><label>Ссылка на источник<input name="infrastructure_source_url" type="url"></label></div></fieldset><fieldset class="v-admin-infrastructure"><legend>Материалы и документы</legend><p>Проверенные HTTPS-ссылки на документы. Если ссылка не добавлена — в карточке будет «Не загружен».</p><div class="v-admin-fields"><label class="wide">Презентация посёлка<input type="url" name="presentation_url" placeholder="https://…"></label><label class="wide">Генплан / шахматка<input type="url" name="masterplan_url" placeholder="https://…"></label><label class="wide">Актуальный прайс<input type="url" name="price_source_url" placeholder="https://…"></label><label class="wide">Технические условия / сети<input type="url" name="engineering_docs_url" placeholder="https://…"></label><label class="wide">Тарифы и правила УК<input type="url" name="service_rules_url" placeholder="https://…"></label></div></fieldset><div class="v-admin-flags"><label><input type="checkbox" name="is_top"> ТОП</label><label><input type="checkbox" name="is_pinned"> Закрепить</label><label>Публикация <select name="visibility"><option value="published">Опубликован</option><option value="draft">Черновик</option><option value="archived">Архив</option></select></label></div><div class="v-admin-actions"><button type="button" id="villageAdminCancel">Отмена</button><button type="submit" id="villageAdminSave">Сохранить</button></div></form></section></div><script id="hub-village-admin">(()=>{'use strict';const $=id=>document.getElementById(id),U='https://vnkxhmvjsgaogxwpwgla.supabase.co',K='sb_publishable_pHSDyJPe_fR83Jk6_c82JQ_J2o-rhhZ';let db,admin=false,rows=[],priv={},current=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const msg=s=>$('villageAdminMessage').textContent=s;const pub=['name','partner','direction','highway','km','status','type','klass','price_land','price_house','site','photo','lat','lon','badge','notes'];const infraText=['electricity_planned_period','gas_planned_period','water_planned_period','sewer_planned_period','internet_planned_period','presentation_url','masterplan_url','price_source_url','engineering_docs_url','service_rules_url','electricity_status','gas_status','water_status','sewer_status','internet_status','architecture_code_status','architecture_rules','architecture_rules_url','monthly_fee_includes','one_time_fees','infrastructure_checked_at','infrastructure_source_url'];const infraNumbers=['electricity_kw','monthly_fee_rub'];const secret=['commission','payment_terms','client_registration_terms','contact_name','contact_position','contact_phone','contact_telegram','contact_max','internal_notes'];
+
+const devFields=['commission','payment_terms','client_registration_terms','contact_name','contact_position','contact_phone','contact_telegram','contact_max','internal_notes'];
+const devKey=name=>String(name||'').trim().toLocaleLowerCase('ru');
+async function loadDeveloperFields(){
+ const f=$('villageDeveloperForm'),name=f.elements.developer_name.value;
+ for(const k of devFields)f.elements[k].value='';
+ if(!name)return;
+ const {data,error}=await db.from('hub_developer_terms').select('*').eq('developer_key',devKey(name)).maybeSingle();
+ if(error){msg('Ошибка загрузки общих условий: '+error.message);return}
+ // Ignore responses for an earlier selection.
+ if(f.elements.developer_name.value!==name)return;
+ for(const k of devFields)f.elements[k].value=data?.[k]??'';
+}
+function developerPickerOptions(){
+ const selected=$('villageDeveloperPicker').value;
+ const values=[...new Set(rows.map(x=>String(x.partner||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+ $('villageDeveloperPicker').innerHTML='<option value="">Выберите девелопера</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+ if(values.includes(selected))$('villageDeveloperPicker').value=selected;
+}
+async function showDeveloperEditor(){
+ if(!admin)return;
+ $('villageAdminForm').hidden=true;
+ const f=$('villageDeveloperForm');f.hidden=false;msg('');developerPickerOptions();
+ const suggested=current?.partner||'';
+ if([...f.elements.developer_name.options].some(o=>o.value===suggested))f.elements.developer_name.value=suggested;
+ await loadDeveloperFields();f.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function saveDeveloper(e){
+ e.preventDefault();if(!admin)return;
+ const f=e.currentTarget,button=$('villageDeveloperSave'),name=f.elements.developer_name.value.trim();
+ if(!name){msg('Выберите девелопера');return}
+ button.disabled=true;msg('Сохраняем общие условия…');
+ const payload={developer_key:devKey(name),developer_name:name};
+ for(const k of devFields)payload[k]=f.elements[k].value.trim()||null;
+ try{
+  const {error}=await db.from('hub_developer_terms').upsert(payload,{onConflict:'developer_key'});
+  if(error)throw error;
+  msg('Общие условия сохранены ✓ Индивидуальные поля посёлков не изменены.');
+  window.dispatchEvent(new Event('hub:developer-terms-updated'));
+ }catch(err){msg('Ошибка сохранения общих условий: '+err.message)}
+ finally{button.disabled=false}
+}
 async function auth(){if(!db)return;try{const {data:{session}}=await db.auth.getSession();admin=!!session&&(await db.rpc('is_hub_admin')).data===true;$('villageAdminOpen').style.display=admin?'inline-flex':'none'}catch(e){console.warn('Village admin auth',e)}}
-async function load(){const r=await db.from('hub_settlements').select('*').order('sort_priority',{ascending:true}).limit(2000);if(r.error)throw r.error;rows=r.data||[];draw()}
-function draw(){let q=$('villageAdminSearch').value.trim().toLowerCase();$('villageAdminRows').innerHTML=rows.filter(x=>[x.name,x.partner].some(t=>String(t||'').toLowerCase().includes(q))).map(x=>'<div class="v-admin-row"><strong>'+esc(x.name)+(x.is_top?' ⭐':'')+(x.is_pinned?' 📌':'')+'</strong><small>'+esc(x.partner||'')+' · '+esc(x.visibility)+'</small><button data-id="'+esc(x.id)+'">Редактировать</button></div>').join('')||'<p>Посёлки не найдены. Если импорт ещё не запускали — сначала выполните SQL.</p>'}
-async function edit(id){current=rows.find(x=>x.id===id)||null;let f=$('villageAdminForm');f.reset();msg('');$('villageAdminFormTitle').textContent=current?'Редактирование: '+current.name:'Новый посёлок';if(current){for(const k of pub){if(f.elements[k])f.elements[k].value=current[k]??''}f.elements.id.value=current.id;f.elements.sort_priority.value=current.sort_priority??99;f.elements.visibility.value=current.visibility||'draft';f.elements.is_top.checked=!!current.is_top;f.elements.is_pinned.checked=!!current.is_pinned;const p=await db.from('hub_settlement_private').select('*').eq('settlement_id',current.id).maybeSingle();if(p.error)msg('Не удалось загрузить закрытые условия: '+p.error.message);else for(const k of secret){if(f.elements[k])f.elements[k].value=p.data?.[k]??''}}else{f.elements.id.value='';f.elements.sort_priority.value=99;f.elements.visibility.value='draft'}f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})}
-async function save(e){e.preventDefault();if(!admin)return;const f=e.currentTarget,b=$('villageAdminSave');b.disabled=true;msg('Сохраняем…');try{let p={};for(const k of pub)p[k]=f.elements[k].value.trim();p.name=p.name.trim();if(!p.name)throw Error('Введите название');p.is_top=f.elements.is_top.checked;p.is_pinned=f.elements.is_pinned.checked;p.sort_priority=Number(f.elements.sort_priority.value)||99;p.visibility=f.elements.visibility.value;let r=current?await db.from('hub_settlements').update(p).eq('id',current.id).select('id').single():await db.from('hub_settlements').insert(p).select('id').single();if(r.error)throw r.error;let s={settlement_id:r.data.id};for(const k of secret)s[k]=f.elements[k].value.trim();const pr=await db.from('hub_settlement_private').upsert(s,{onConflict:'settlement_id'});if(pr.error)throw pr.error;msg('Сохранено ✓');f.hidden=true;await load();if(typeof settlementsLoaded!=='undefined'){settlementsLoaded=false;loadSettlementsOnce()}}catch(err){msg('Ошибка: '+err.message)}finally{b.disabled=false}}
+async function load(){const r=await db.from('hub_settlements').select('*').order('sort_priority',{ascending:true}).limit(2000);if(r.error)throw r.error;rows=r.data||[];draw();developerPickerOptions()}
+function draw(){let q=$('villageAdminSearch').value.trim().toLowerCase();const review=rows.map(x=>({x,w:hubSettlementDeadlineReview(x)})).filter(x=>x.w.length);$('villageAdminAlerts').textContent=review.length?'⚠ Плановые сроки требуют проверки: '+review.length+' посёлк(ов). Откройте карточки и уточните актуальность у девелоперов.':'';$('villageAdminRows').innerHTML=rows.filter(x=>[x.name,x.partner].some(t=>String(t||'').toLowerCase().includes(q))).map(x=>'<div class="v-admin-row"><strong>'+esc(x.name)+(x.is_top?' ⭐':'')+(x.is_pinned?' 📌':'')+'</strong><small>'+esc(x.partner||'')+' · '+esc(x.visibility)+(hubSettlementDeadlineReview(x).length?' · ⚠ Проверить сроки':'')+'</small><button data-id="'+esc(x.id)+'">Редактировать</button></div>').join('')||'<p>Посёлки не найдены. Если импорт ещё не запускали — сначала выполните SQL.</p>'}
+async function edit(id){$('villageDeveloperForm').hidden=true;current=rows.find(x=>x.id===id)||null;let f=$('villageAdminForm');f.reset();msg('');$('villageAdminFormTitle').textContent=current?'Редактирование: '+current.name:'Новый посёлок';if(current){for(const k of pub){if(f.elements[k])f.elements[k].value=current[k]??''}for(const k of [...infraText,...infraNumbers])if(f.elements[k])f.elements[k].value=current[k]??'';f.elements.id.value=current.id;f.elements.sort_priority.value=current.sort_priority??99;f.elements.visibility.value=current.visibility||'draft';f.elements.is_top.checked=!!current.is_top;f.elements.is_pinned.checked=!!current.is_pinned;const p=await db.from('hub_settlement_private').select('*').eq('settlement_id',current.id).maybeSingle();if(p.error)msg('Не удалось загрузить закрытые условия: '+p.error.message);else for(const k of secret){if(f.elements[k])f.elements[k].value=p.data?.[k]??''}}else{f.elements.id.value='';f.elements.sort_priority.value=99;f.elements.visibility.value='draft'}loadPlannedControls();togglePlannedPeriods();toggleArchitectureFields();f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'start'})}
+async function save(e){e.preventDefault();if(!admin)return;const f=e.currentTarget,b=$('villageAdminSave');b.disabled=true;msg('Сохраняем…');try{let p={};for(const k of pub)p[k]=f.elements[k].value.trim();p.name=p.name.trim();if(!p.name)throw Error('Введите название');for(const key of plannedKeys)syncPlannedControls(key);for(const k of infraText)p[k]=f.elements[k].value.trim()||null;for(const k of infraNumbers){const raw=f.elements[k].value.trim();p[k]=raw===''?null:Number(raw);if(p[k]!==null&&(!Number.isFinite(p[k])||p[k]<0))throw Error('Неверное значение '+k)}p.is_top=f.elements.is_top.checked;p.is_pinned=f.elements.is_pinned.checked;p.sort_priority=Number(f.elements.sort_priority.value)||99;p.visibility=f.elements.visibility.value;let r=current?await db.from('hub_settlements').update(p).eq('id',current.id).select('id').single():await db.from('hub_settlements').insert(p).select('id').single();if(r.error)throw r.error;let s={settlement_id:r.data.id};for(const k of secret)s[k]=f.elements[k].value.trim();const pr=await db.from('hub_settlement_private').upsert(s,{onConflict:'settlement_id'});if(pr.error)throw pr.error;window.dispatchEvent(new Event('hub:developer-terms-updated'));msg('Сохранено ✓');f.hidden=true;await load();if(typeof settlementsLoaded!=='undefined'){settlementsLoaded=false;loadSettlementsOnce()}}catch(err){msg('Ошибка: '+err.message)}finally{b.disabled=false}}
 async function open(){await auth();if(!admin)return alert('Доступно только администратору');$('villageAdminOverlay').hidden=false;try{await load()}catch(e){msg('Ошибка чтения: '+e.message)}}
-function init(){if(!window.supabase){console.warn('Supabase unavailable');return}db=window.hubSupabaseClient(U,K);$('villageAdminOpen').onclick=open;$('villageAdminClose').onclick=()=>$('villageAdminOverlay').hidden=true;$('villageAdminCancel').onclick=()=>$('villageAdminForm').hidden=true;$('villageAdminNew').onclick=()=>edit('');$('villageAdminSearch').oninput=draw;$('villageAdminRows').onclick=e=>{let b=e.target.closest('[data-id]');if(b)edit(b.dataset.id)};$('villageAdminForm').onsubmit=save;db.auth.onAuthStateChange(()=>setTimeout(auth,120));auth()}
+const plannedKeys=['electricity','gas','water','sewer','internet'];
+function plannedFormControls(key){
+ const form=$('villageAdminForm');
+ return {stored:form.elements[key+'_planned_period'],quarter:form.querySelector('[data-planned-quarter="'+key+'"]'),year:form.querySelector('[data-planned-year="'+key+'"]'),custom:form.querySelector('[data-planned-custom="'+key+'"]'),customInput:form.querySelector('[data-planned-custom-input="'+key+'"]')};
+}
+function initPlannedYearOptions(){
+ const currentYear=new Date().getFullYear();
+ for(const key of plannedKeys){
+  const {year}=plannedFormControls(key);
+  const items=[];
+  for(let y=currentYear-3;y<=currentYear+15;y++)items.push('<option value="'+y+'">'+y+'</option>');
+  year.insertAdjacentHTML('beforeend',items.join(''));
+ }
+}
+function loadPlannedControls(){
+ for(const key of plannedKeys){
+  const c=plannedFormControls(key),value=String(c.stored.value||'').trim();
+  const found=value.match(/^([IVX]{1,4}|[1-4])\s*(?:кв\.?|квартал)\s*(20\d{2})$/i);
+  const roman={1:'I',2:'II',3:'III',4:'IV'};
+  c.quarter.value='';c.year.value='';c.customInput.value='';c.custom.hidden=true;
+  if(found){
+   const quarter=roman[found[1]]||found[1].toUpperCase();
+   if(['I','II','III','IV'].includes(quarter)){
+    c.quarter.value=quarter;
+    if(![...c.year.options].some(o=>o.value===found[2]))c.year.add(new Option(found[2],found[2]));
+    c.year.value=found[2];continue;
+   }
+  }
+  if(value){c.quarter.value='other';c.custom.hidden=false;c.customInput.value=value}
+ }
+}
+function syncPlannedControls(key){
+ const c=plannedFormControls(key),quarter=c.quarter.value,year=c.year.value;
+ c.custom.hidden=quarter!=='other';
+ if(quarter==='other'){c.stored.value=c.customInput.value.trim();return}
+ c.stored.value=quarter&&year?quarter+' кв. '+year:'';
+}
+function toggleArchitectureFields(){
+ const f=$('villageAdminForm'),section=$('villageAdminArchitecture');
+ if(!f||!section)return;
+ const visible=hubSettlementSellsPlots({type:f.elements.type.value});
+ section.hidden=!visible;
+}
+function togglePlannedPeriods(){
+ const form=$('villageAdminForm');if(!form)return;
+ for(const key of plannedKeys){
+  const field=form.querySelector('[data-planned-for="'+key+'"]');
+  if(field)field.hidden=form.elements[key+'_status'].value!=='planned';
+ }
+}
+function init(){if(!window.supabase){console.warn('Supabase unavailable');return}db=window.hubSupabaseClient(U,K);initPlannedYearOptions();$('villageDeveloperEdit').onclick=showDeveloperEditor;$('villageDeveloperCancel').onclick=()=>$('villageDeveloperForm').hidden=true;$('villageDeveloperPicker').onchange=loadDeveloperFields;$('villageDeveloperForm').onsubmit=saveDeveloper;$('villageAdminForm').addEventListener('change',e=>{if(e.target.matches('select[name$="_status"]'))togglePlannedPeriods();if(e.target.name==='type')toggleArchitectureFields();const key=e.target.dataset.plannedQuarter||e.target.dataset.plannedYear;if(key)syncPlannedControls(key)});$('villageAdminForm').addEventListener('input',e=>{if(e.target.name==='type')toggleArchitectureFields();const key=e.target.dataset.plannedCustomInput;if(key)syncPlannedControls(key)});$('villageAdminOpen').onclick=open;$('villageAdminClose').onclick=()=>$('villageAdminOverlay').hidden=true;$('villageAdminCancel').onclick=()=>$('villageAdminForm').hidden=true;$('villageAdminNew').onclick=()=>edit('');$('villageAdminSearch').oninput=draw;$('villageAdminRows').onclick=e=>{let b=e.target.closest('[data-id]');if(b)edit(b.dataset.id)};$('villageAdminForm').onsubmit=save;db.auth.onAuthStateChange(()=>setTimeout(auth,120));auth()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script>
 <style id="hub572-css">
 .hub-legacy-tool{display:none!important}.hub-tools-wrap,.hub-profile-wrap{position:relative;display:inline-flex;align-items:center}.hub-tools-menu,.hub-profile-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:12000;background:#fff;border:1px solid #e1e7ed;border-radius:14px;box-shadow:0 14px 36px #15243b26;min-width:220px;padding:10px;display:flex;flex-direction:column;gap:5px}.hub-tools-menu[hidden],.hub-profile-menu[hidden]{display:none!important}.hub-tools-menu button,.hub-profile-menu button{background:white;border:0;text-align:left;border-radius:9px;padding:12px;cursor:pointer;color:#1e2c39}.hub-tools-menu button:hover,.hub-profile-menu button:hover{background:#fff2e7}.hub-profile-menu{min-width:270px;padding:17px;gap:8px}.hub-profile-menu div{font-size:12px;color:#667789;overflow-wrap:anywhere}.hub-profile-icon{width:43px;height:43px;border:1px solid #e0e6ed;background:white;border-radius:50%;font-size:26px;cursor:pointer;color:#27384b}.hub-meeting-btn{background:white;border:1px solid #e1e7ed;border-radius:24px;padding:11px 14px;cursor:pointer;font-weight:750;white-space:nowrap}.hub-meeting-active .hub-meeting-btn{background:#ff8001;color:white;border-color:#ff8001}#hub5AuthButton{display:none!important}.hub-village-detail-trigger{display:block;margin-top:10px;border:1px solid #ff8001;border-radius:10px;color:#ad5100;background:#fff9f3;padding:10px 12px;font-weight:750;cursor:pointer;width:100%;text-align:center}.hub-village-detail-trigger:hover{background:#ff8001;color:white}.hub-meeting-active .hub-internal-only,.hub-meeting-active #villageAdminOpen,.hub-meeting-active #housesAdminOpen,.hub-meeting-active #partnerAdminBtn,.hub-meeting-active #practiceAdminBtn{display:none!important}.hub-village-overlay[hidden]{display:none!important}.hub-village-overlay{position:fixed;inset:0;background:#101c2ac4;z-index:41000;display:flex;align-items:center;justify-content:center;padding:16px}.hub-village-modal{width:min(980px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:22px;padding:25px;box-shadow:0 25px 80px #0004}.hub-village-head{display:flex;align-items:start;justify-content:space-between;gap:12px}.hub-village-head h2{margin:0 0 7px}.hub-village-close{border:1px solid #dde4eb;border-radius:12px;background:white;padding:10px 14px;cursor:pointer}.hub-village-hero{width:100%;height:260px;object-fit:cover;border-radius:14px;margin:14px 0}.hub-village-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.hub-village-facts div{background:#f5f7f9;padding:13px;border-radius:12px}.hub-village-facts span{display:block;font-size:12px;color:#6e7d8b;margin-bottom:5px}.hub-village-section{border-top:1px solid #e6ebf0;margin-top:16px;padding-top:16px}.hub-village-section h3{margin:0 0 12px}.hub-village-private{border:1px solid #ffd0a1;background:#fff8ef;border-radius:14px;padding:16px;margin-top:18px}.hub-village-private-row{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-bottom:1px solid #f3e4d3}.hub-village-private-row span{color:#6e7d8b}.hub-village-private-row strong{max-width:62%;text-align:right;white-space:pre-wrap;overflow-wrap:anywhere}.hub-village-note{color:#6e7d8b;font-size:12px}.hub-meeting-active .hub-village-private{display:none!important}@media(max-width:800px){.hub-village-facts{grid-template-columns:1fr 1fr}.hub-village-modal{padding:15px}.hub-village-hero{height:180px}.hub-meeting-btn{padding:9px}.hub-tools-wrap>button{font-size:12px}}
@@ -1346,7 +1479,7 @@ const db=()=>window.supabase&&window.hubSupabaseClient('https://vnkxhmvjsgaogxwp
 let meeting=sessionStorage.getItem('hub-meeting-572')==='yes', detailToken=0, privateCache=new Map();
 function applyMeeting(){document.body.classList.toggle('hub-meeting-active',meeting);$('hubMeetingToggle').textContent=meeting?'✓ Завершить встречу':'◉ Встреча';$('hubMeetingToggle').setAttribute('aria-pressed',String(meeting));sessionStorage.setItem('hub-meeting-572',meeting?'yes':'no');if(meeting){privateCache.clear();$('hubVillagePrivate')?.remove();}}
 async function profile(){const client=db();if(!client)return;const {data:{session}}=await client.auth.getSession();let role='Гость';if(session){const {data:a}=await client.rpc('is_hub_admin');if(a===true)role='Администратор';else {const {data:g}=await client.rpc('is_hub_agent');role=g===true?'Агент':'Без агентского доступа';}}if(!session){$('hubFeedbackAdminOpen').style.display='none';$('hub510AdminOpen').style.display='none';}$('hubProfileEmail').textContent=session?.user?.email||'Не авторизован';$('hubProfileRole').textContent='Роль: '+role;$('hub511AdminLink').style.display=role==='Администратор'?'flex':'none';$('hubFeedbackAdminOpen').style.display=role==='Администратор'?'flex':'none';$('hubProfileAuthAction').textContent=session?'Выйти из аккаунта':'Войти';return {session,role};}
-function closeDetail(){detailToken++;$('hubVillageOverlay').hidden=true;}
+function closeDetail(){detailToken++;$('hubVillageOverlay').hidden=true;document.body.classList.remove('hub-settlement-open');}
 function fact(k,v){return v===null||v===undefined||String(v).trim()===''?'':'<div><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>';}
 function renderRigaHolidayOffers(host,offers){
  const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(n)+' ₽';
@@ -1437,8 +1570,165 @@ async function loadVillageOffers(client,settlementId,token){
   renderVillageOfferCards(host,available,$('hubVillageTitle')?.textContent||'');
  }catch(e){if(token===detailToken&&host.isConnected)host.innerHTML='<h3>Предложения и цены</h3><p>Не удалось загрузить прайс: '+esc(e.message)+'</p>'}
 }
-async function openDetail(name){const token=++detailToken;const row=(window.SETTLEMENTS_DATA||[]).find(x=>x.name===name)||(typeof SETTLEMENTS_DATA!=='undefined'?SETTLEMENTS_DATA.find(x=>x.name===name):null);if(!row)return;const d=row;$('hubVillageTitle').textContent=d.name;$('hubVillageSubtitle').textContent=[d.partner,d.direction,d.highway].filter(Boolean).join(' · ');$('hubVillageContent').innerHTML=(url(d.photo)?'<img class="hub-village-hero" alt="Фото посёлка" src="'+esc(url(d.photo))+'">':'')+'<div class="hub-village-facts">'+fact('Класс',d.klass)+fact('Тип',d.type)+fact('От МКАД',d.km?d.km+' км':'Уточняется')+fact('Участки',hubMln(d.price_land))+fact('Дома с участком',hubMln(d.price_house))+fact('Таунхаусы',hubMln(d.price_townhouse))+fact('Мин. площадь участка',hubPriceValue(d.min_plot_sotka)?hubPriceValue(d.min_plot_sotka)+' сот.':'')+fact('Цена за сотку',hubRub(d.price_per_sotka_rub))+fact('Статус',d.status)+'</div>'+'<section class="hub-village-section hub-offers-section hub-internal-only" id="hubVillageOffers"><h3>Предложения и цены</h3><p>Загружаем подтверждённый прайс…</p></section>'+(d.notes?'<section class="hub-village-section"><h3>О посёлке</h3><p style="white-space:pre-wrap">'+esc(d.notes)+'</p></section>':'')+(url(d.site)?'<section class="hub-village-section"><a href="'+esc(url(d.site))+'" target="_blank" rel="noopener noreferrer">Официальный сайт ↗</a></section>':'')+'<section class="hub-village-section hub-internal-only"><button type="button" class="hub-feedback-trigger" data-hub-report-village="'+esc(d.name)+'">⚑ Сообщить о неточности</button></section>'+'<section id="hubVillagePrivate" class="hub-village-private hub-internal-only"><h3>🔒 Партнёрские условия</h3><p>Проверяем доступ…</p></section>';$('hubVillageOverlay').hidden=false;if(meeting){$('hubVillagePrivate')?.remove();return;}const client=db();if(!client)return;const {data:{session}}=await client.auth.getSession();if(token!==detailToken||meeting)return;if(!session){$('hubVillagePrivate')?.remove();return;}const {data:allowed,error:ae}=await client.rpc('is_hub_agent');if(token!==detailToken||meeting)return;if(ae||allowed!==true){$('hubVillagePrivate')?.remove();return;}client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').maybeSingle().then(({data,error})=>{if(token!==detailToken||meeting)return;if(error||!data?.id){const el=$('hubVillageOffers');if(el)el.innerHTML='<h3>Предложения и цены</h3><p>Не удалось определить посёлок в базе.</p>';return;}loadVillageOffers(client,data.id,token)});let record=privateCache.get(name);if(!record){const {data:pub,error:pe}=await client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').limit(2);if(pe){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Ошибка загрузки: '+esc(pe.message)+'</p>';return;}if(pub?.length!==1){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось однозначно сопоставить запись. Проверьте название в админке.</p>';return;}const {data:priv,error:err}=await client.from('hub_settlement_private').select('commission,payment_terms,client_registration_terms,contact_name,contact_position,contact_phone,contact_telegram,contact_max,internal_notes').eq('settlement_id',pub[0].id).maybeSingle();if(err){if(token===detailToken&&!meeting)$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось получить данные: '+esc(err.message)+'</p>';return;}record=priv||{};privateCache.set(name,record);}if(token!==detailToken||meeting||$('hubVillageOverlay').hidden)return;const pairs=[['Комиссия',record.commission],['Порядок выплаты',record.payment_terms],['Фиксация клиента',record.client_registration_terms],['Куратор',record.contact_name],['Должность',record.contact_position],['Телефон',record.contact_phone],['Telegram',record.contact_telegram],['MAX',record.contact_max],['Внутренние примечания',record.internal_notes]];$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3>'+pairs.map(([k,v])=>'<div class="hub-village-private-row"><span>'+esc(k)+'</span><strong>'+esc(v||'Уточнить')+'</strong></div>').join('');}
-function init(){if(!$('hubMeetingToggle'))return;applyMeeting();$('hubMeetingToggle').onclick=()=>{if(meeting&&!confirm('Завершить встречу и снова показать внутреннюю информацию?'))return;meeting=!meeting;applyMeeting();if(!$('hubVillageOverlay').hidden){const n=$('hubVillageTitle').textContent;openDetail(n)} };$('hubProfileToggle').onclick=async()=>{const menu=$('hubProfileMenu');menu.hidden=!menu.hidden;$('hubProfileToggle').setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)await profile()};$('hubProfileAuthAction').onclick=()=>{$('hubProfileMenu').hidden=true;$('hub5AuthButton').click()};$('hubToolsToggle').onclick=()=>{const menu=$('hubToolsMenu'),toggle=$('hubToolsToggle');if(menu.parentElement!==document.body)document.body.appendChild(menu);const open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open){const r=toggle.getBoundingClientRect();menu.style.position='fixed';menu.style.top=(r.bottom+7)+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-238))+'px';menu.style.right='auto';}};for(const [id,target] of [['hubToolZouit','zouit'],['hubToolPlots','plots']])$(id).onclick=()=>{$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');document.querySelector('#hubTopnav [data-go="'+target+'"]').click();document.querySelectorAll('#hubTopnav [data-go]').forEach(b=>b.classList.remove('active'));$('hubToolsToggle').classList.add('active')};document.addEventListener('click',e=>{if(!e.target.closest('.hub-profile-wrap'))$('hubProfileMenu').hidden=true;if(!e.target.closest('.hub-tools-wrap')&&!e.target.closest('#hubToolsMenu')){$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');}const b=e.target.closest('[data-village-detail]');if(b){e.preventDefault();e.stopPropagation();openDetail(b.dataset.villageDetail)}} ,true);$('hubVillageClose').onclick=closeDetail;$('hubVillageOverlay').onclick=e=>{if(e.target===$('hubVillageOverlay'))closeDetail()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hubVillageOverlay').hidden)closeDetail()});document.addEventListener('click',e=>{if(e.target.closest('#hubTopnav [data-go]')&&!e.target.closest('.hub-legacy-tool'))$('hubToolsToggle').classList.remove('active')});}
+const infraLabels={connected:'Подключено',border:'По границе участка',planned:'Планируется',absent:'Отсутствует'};
+function infraStatus(x){return infraLabels[x]||'Не указано'}
+function infraStatusWithPeriod(d,key){const state=infraStatus(d[key]);if(d[key]!=='planned')return state;const period=d[key.replace('_status','_planned_period')];return state+' · '+(period||'срок уточняется')}
+function infraRow(label,value){return '<div class="hub-infra-row"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>'}
+function infraMarkup(d){
+ const list=[['Электричество',d.electricity_status],['Газ',d.gas_status],['Водоснабжение',d.water_status],['Канализация',d.sewer_status],['Интернет',d.internet_status]];
+ const power=d.electricity_kw!=null?' · '+Number(d.electricity_kw).toLocaleString('ru-RU')+' кВт':'';
+ const architecture=d.architecture_code_status==='yes'?'Архитектурный код обязателен':d.architecture_code_status==='no'?'Архитектурный код не обязателен':'Наличие регламента не уточнялось';
+ const fee=d.monthly_fee_rub!=null?Number(d.monthly_fee_rub).toLocaleString('ru-RU')+' ₽/мес.':'Не указаны';
+ const link=x=>url(x)?'<a href="'+esc(url(x))+'" target="_blank" rel="noopener noreferrer">Источник / документ ↗</a>':'';
+ return '<section class="hub-village-section hub-infrastructure"><h3>Коммуникации</h3><div class="hub-infra-grid">'+list.map(([k,v])=>infraRow(k,infraStatusWithPeriod(d,({Электричество:'electricity_status',Газ:'gas_status',Водоснабжение:'water_status',Канализация:'sewer_status',Интернет:'internet_status'})[k])+(k==='Электричество'?power:''))).join('')+'</div></section>'
+ +'<section class="hub-village-section hub-infrastructure"><h3>Архитектурный регламент</h3><p class="hub-infra-strong">'+esc(architecture)+'</p>'+(d.architecture_rules?'<p class="hub-infra-copy">'+esc(d.architecture_rules)+'</p>':'')+link(d.architecture_rules_url)+'</section>'
+ +'<section class="hub-village-section hub-infrastructure"><h3>Поселковые взносы</h3><div class="hub-infra-amount">'+esc(fee)+'</div>'+(d.monthly_fee_includes?'<p class="hub-infra-copy"><b>Включено:</b> '+esc(d.monthly_fee_includes)+'</p>':'')+(d.one_time_fees?'<p class="hub-infra-copy"><b>Разовые платежи:</b> '+esc(d.one_time_fees)+'</p>':'')+'</section>'
+ +'<div class="hub-infra-verified">Проверено: '+esc(d.infrastructure_checked_at?new Date(d.infrastructure_checked_at+'T12:00:00').toLocaleDateString('ru-RU'):'дата не указана')+' '+link(d.infrastructure_source_url)+'</div>';
+}
+
+/* Editorial settlement profile. All claims come from catalog fields; NULL is never a guarantee. */
+
+
+function settlementStyleLabel(v){
+ const str=String(v||'').trim();
+ if(/барн/i.test(str))return 'Барнхаус';
+ if(/хай[\s-]*тек/i.test(str))return 'Хай-тек';
+ if(/райт/i.test(str))return 'Стиль Райта';
+ return str?str[0].toLocaleUpperCase('ru')+str.slice(1):'';
+}
+function settlementQuarterEnd(raw){
+ const value=String(raw||'').trim();
+ const m=value.match(/^([IVX]{1,4}|[1-4])\s*(?:кв\.?|квартал)\s*(20\d{2})$/i);
+ if(!m)return null;
+ const roman={I:1,II:2,III:3,IV:4};
+ const q=roman[m[1].toUpperCase()]||Number(m[1]),y=Number(m[2]);
+ if(!Number.isInteger(q)||q<1||q>4||!Number.isInteger(y))return null;
+ return new Date(y,q*3,0,23,59,59,999);
+}
+function settlementDeadlineWarnings(d){
+ const utilities=[['electricity','Электричество'],['gas','Газ'],['water','Водоснабжение'],['sewer','Канализация'],['internet','Интернет']];
+ const today=new Date();
+ return utilities.flatMap(([k,label])=>{
+  if(d[k+'_status']!=='planned')return[];
+  const period=d[k+'_planned_period'],end=settlementQuarterEnd(period);
+  if(!end)return[];
+  const remaining=Math.ceil((end-today)/86400000);
+  if(remaining>45)return[];
+  return [{label,period,overdue:remaining<0,remaining}];
+ });
+}
+function settlementWarningsHTML(d){
+ const warnings=settlementDeadlineWarnings(d);
+ if(!warnings.length)return '';
+ return '<div class="hub-settlement-deadline-warnings" role="status"><strong>⚠ Контроль сроков коммуникаций</strong>'+
+ warnings.map(x=>'<div class="hub-settlement-deadline-warning '+(x.overdue?'is-overdue':'is-near')+'"><b>'+esc(x.label)+'</b>: '+esc(x.period)+
+ (x.overdue?' — плановый срок прошёл, запросите фактический статус подключения.':' — срок близко, уточните у девелопера актуальность плана.')+'</div>').join('')+
+ '<small>Предупреждения основаны на плановых кварталах, а не на проверке фактической готовности сетей.</small></div>';
+}
+function settlementArchitecture(d){
+ const raw=String(d.architecture_rules||'').trim();
+ const find=re=>raw.match(re)?.[1]?.trim()||'';
+ const styles=find(/Допустимые стили:\s*([^.]+)/i),facade=find(/Фасад:\s*([^.]+)/i),colors=find(/Цвета:\s*([^.]+)/i),approval=find(/(Перед строительством[^.]+)/i),fences=find(/(Заборы\/ворота[^.]+)/i);
+ const bans=[...raw.matchAll(/(?:Запрещены|Не допускаются)\s+([^.]+)/gi)].map(x=>x[1].trim());
+ const chips=styles?styles.split(/[,;]+/).map(settlementStyleLabel).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i):[];
+ const label=d.architecture_code_status==='yes'?'Обязателен':d.architecture_code_status==='no'?'Не обязателен':'Уточняется';
+ const summary='<div class="hub-sp-arch-summary"><span class="hub-sp-chip">'+esc(label)+'</span>'+(chips.length?'<div class="hub-sp-style-chips">'+chips.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'<p class="hub-sp-muted">Стили не уточнялись</p>')+'</div>';
+ const item=(icon,title,body)=>body?'<div class="hub-sp-rule"><span class="hub-sp-rule-icon">'+icon+'</span><div><strong>'+esc(title)+'</strong><p>'+esc(body)+'</p></div></div>':'';
+ const details='<div class="hub-sp-arch-details">'+item('✓','Разрешённые стили',chips.join(', '))+item('▦','Материалы фасада',facade)+item('◐','Цветовая палитра',colors)+item('▥','Ограждения',fences)+item('◎','Согласование',approval)+(bans.length?item('!','Запрещённые решения',bans.join('; ')):'')+'</div>';
+ const full=raw?'<details class="hub-sp-fullrules"><summary>Полный текст регламента <span>Развернуть</span></summary><p>'+esc(raw)+'</p></details>':'<p class="hub-sp-muted">Требования пока не внесены.</p>';
+ return {summary,detail:summary+details+full};
+}
+function settlementDocuments(d){
+ const docs=[['▤','Презентация посёлка','Описание и инфраструктура',d.presentation_url],['▦','Генплан / шахматка','Расположение и конфигурация объектов',d.masterplan_url],['₽','Актуальный прайс','Цены и статусы лотов',d.price_source_url],...(hubSettlementSellsPlots(d)?[['⌂','Архитектурный регламент','Требования к проекту дома',d.architecture_rules_url]]:[]),['⚡','Инженерные сети / ТУ','Подключения и выделенные мощности',d.engineering_docs_url||d.infrastructure_source_url],['☷','Правила и тарифы УК','Эксплуатация и платежи',d.service_rules_url]];
+ return '<div class="hub-sp-documents">'+docs.map(([icon,name,caption,link])=>{const safe=url(link);return '<article class="hub-sp-doc"><span class="hub-sp-doc-icon">'+icon+'</span><div class="hub-sp-doc-info"><strong>'+esc(name)+'</strong><p>'+esc(caption)+'</p></div><div class="hub-sp-doc-action">'+(safe?'<a href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer">Открыть ↗</a>':'<span>Не загружен</span>')+'</div></article>'}).join('')+'</div>';
+}
+function settlementProfile(d){
+ const money=v=>v===null||v===undefined||v===''?'Уточняется':Number(v).toLocaleString('ru-RU')+' ₽';
+ const date=d.infrastructure_checked_at?new Date(d.infrastructure_checked_at+'T12:00:00').toLocaleDateString('ru-RU'):'не указана';
+ const ext=v=>url(v)?'<a href="'+esc(url(v))+'" target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>':'';
+ const price=d.price_land!==null&&d.price_land!==undefined&&d.price_land!==''?hubMln(d.price_land):'По запросу';
+ const photo=url(d.photo)?'<img src="'+esc(url(d.photo))+'" alt="Посёлок '+esc(d.name)+'" loading="eager">':'<div class="hub-settlement-no-photo">Фотография посёлка пока не добавлена</div>';
+ const fee=d.monthly_fee_rub!==null&&d.monthly_fee_rub!==undefined&&d.monthly_fee_rub!==''?money(d.monthly_fee_rub)+'/мес.':'Тариф уточняется';
+ const arch=d.architecture_code_status==='yes'?'Обязателен':d.architecture_code_status==='no'?'Не обязателен':'Уточняется';
+ const dataStatus=key=>{const state=infraStatus(d[key]);if(d[key]!=='planned')return state;const period=d[key.replace('_status','_planned_period')];return state+(period?' · '+period:' · срок уточняется')};
+ const utilities=[
+  ['⚡','Электричество',dataStatus('electricity_status')+(d.electricity_kw!=null?' · '+esc(d.electricity_kw)+' кВт':'')],
+  ['♨','Газ',dataStatus('gas_status')],
+  ['◉','Водоснабжение',dataStatus('water_status')],
+  ['≋','Канализация',dataStatus('sewer_status')],
+  ['⌁','Интернет',dataStatus('internet_status')]
+ ];
+ const heading=(name,caption)=>'<div class="hub-sp-section-heading"><h3>'+name+'</h3>'+(caption?'<p>'+caption+'</p>':'')+'</div>';
+ const utilitiesHtml='<div class="hub-sp-utilities">'+utilities.map(([icon,name,value])=>'<div class="hub-sp-utility"><span class="hub-sp-utility-icon">'+icon+'</span><span>'+esc(name)+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>';
+ const note=d.one_time_fees?'<div class="hub-sp-highlight"><strong>Инженерные сети и дополнительные платежи</strong><p>'+esc(d.one_time_fees)+'</p></div>':'';
+ const sellsPlots=hubSettlementSellsPlots(d);
+ const format=hubSettlementFormat(d);
+ const architecture=sellsPlots?settlementArchitecture(d):null;
+ const displayPrice=(format==='townhouses'&&hubPriceValue(d.price_townhouse))?hubRub(d.price_townhouse):(format==='houses'&&hubPriceValue(d.price_house)?hubMln(d.price_house):price);
+ const priceLabel=format==='townhouses'?'Таунхаусы · ориентир по каталогу':format==='houses'?'Дома с участками · ориентир по каталогу':format==='mixed'?'Участки и дома · ориентир по каталогу':'Участки · ориентир по каталогу';
+ const feeDetails=d.monthly_fee_includes?'<p class="hub-sp-preline">'+esc(d.monthly_fee_includes)+'</p>':'<p class="hub-sp-muted">Состав тарифа требует уточнения.</p>';
+ const office=ext(d.site);
+ return '<div class="hub-sp-topline"><span>ПОСЁЛОК · '+esc(d.klass||'Класс уточняется')+'</span>'+(sellsPlots?'<button type="button" class="hub-sp-house-cta" data-hub-sp-houses>Подобрать проект дома ↗</button>':'')+'</div>'
+  +'<div class="hub-sp-lead"><div class="hub-sp-photo">'+photo+'</div><div class="hub-sp-lead-right">'
+  +'<div class="hub-sp-kpis"><div><span>От МКАД</span><strong>'+esc(d.km?d.km+' км':'Уточняется')+'</strong></div><div><span>Формат</span><strong>'+esc(d.type||'Посёлок')+'</strong></div><div><span>Статус</span><strong>'+esc(d.status||'Уточняется')+'</strong></div></div>'
+   +'<div class="hub-sp-description-wrap"><p class="hub-sp-lead-description" id="hubSettlementDescription">'+esc(d.notes||'Описание посёлка пока не заполнено.')+'</p><button type="button" class="hub-sp-description-toggle" data-hub-sp-description-toggle aria-controls="hubSettlementDescription" aria-expanded="false" hidden>Читать полностью <span aria-hidden="true">⌄</span></button></div>'
+  +'<div class="hub-sp-price-block"><span>'+esc(priceLabel)+'</span><strong>'+esc(displayPrice)+'</strong><small>Цена и наличие подтверждаются у девелопера</small></div>'
+  +'</div></div>'
+  +'<nav class="hub-sp-tabs" aria-label="Разделы карточки" role="tablist">'
+  +[['overview','Обзор'],['communications','Коммуникации'],...(sellsPlots?[['architecture','Архитектура']]:[]),['fees','Эксплуатация'],['plots',sellsPlots?'Участки':'Предложения'],['documents','Документы']].map(([key,title],i)=>'<button type="button" role="tab" data-hub-sp-tab="'+key+'" aria-selected="'+(i===0)+'" class="'+(i===0?'active':'')+'">'+title+'</button>').join('')+'</nav>'
+  +'<div class="hub-sp-panels">'
+  +'<section class="hub-sp-panel" data-hub-sp-panel="overview" role="tabpanel">'+settlementWarningsHTML(d)+'<div class="hub-sp-grid">'
+  +'<div class="hub-sp-card">'+heading('Коммуникации','Состояние и мощность согласно сведениям каталога')+utilitiesHtml+note+'</div>'
+  +(sellsPlots?'<div class="hub-sp-card">'+heading('Архитектурный код','Требования к проекту дома')+architecture.summary+'<button type="button" class="hub-sp-text-button" data-hub-sp-to-architecture>Изучить ограничения ↗</button></div>':'')
+  +'<div class="hub-sp-card">'+heading('Эксплуатационные расходы','Платежи на содержание посёлка')+'<div class="hub-sp-fee">'+esc(fee)+'</div>'+feeDetails+'</div>'
+  +'</div></section>'
+  +'<section class="hub-sp-panel" data-hub-sp-panel="communications" role="tabpanel" hidden><div class="hub-sp-card hub-sp-comms-card">'+heading('Коммуникации','Отличаем подключение от прохождения сети по границе участка')+settlementWarningsHTML(d)+utilitiesHtml+note+'<p class="hub-sp-source">Дата проверки: '+esc(date)+'</p></div></section>'
+  +(sellsPlots?'<section class="hub-sp-panel" data-hub-sp-panel="architecture" role="tabpanel" hidden><div class="hub-sp-card">'+heading('Архитектурный регламент','Требования необходимо учитывать до выбора проекта')+architecture.detail+(url(d.architecture_rules_url)?'<div class="hub-sp-rules-link">'+ext(d.architecture_rules_url)+'</div>':'')+'</div></section>':'')
+  +'<section class="hub-sp-panel" data-hub-sp-panel="fees" role="tabpanel" hidden><div class="hub-sp-card">'+heading('Эксплуатация и платежи','Стоимость владения недвижимостью после покупки')+'<div class="hub-sp-fee">'+esc(fee)+'</div>'+feeDetails+note+'<p class="hub-sp-source">Дата проверки: '+esc(date)+'</p></div></section>'
+  +'<section class="hub-sp-panel" data-hub-sp-panel="plots" role="tabpanel" hidden><div class="hub-sp-card">'+heading(sellsPlots?'Участки и предложения':'Объекты в продаже','Прайсы и наличие уточняются у застройщика')+'<div class="hub-sp-plot-summary"><div>'+(sellsPlots?'Стоимость участков':format==='townhouses'?'Стоимость таунхаусов':'Стоимость домов')+' <strong>'+esc(displayPrice)+'</strong></div>'+(sellsPlots?'<div>Площадь участка <strong>'+esc(d.min_plot_sotka?('от '+d.min_plot_sotka+' сот.'):'Уточняется')+'</strong></div>':'')+'</div>'
+  +'<section class="hub-village-section hub-offers-section hub-internal-only" id="hubVillageOffers"><h3>Предложения и цены</h3><p>Загружаем доступные предложения…</p></section></div></section>'
+  +'<section class="hub-sp-panel" data-hub-sp-panel="documents" role="tabpanel" hidden><div class="hub-sp-grid hub-sp-doc-grid"><div class="hub-sp-card">'+heading('Документы посёлка','Официальные материалы, прайсы и условия застройки')+settlementDocuments(d)+'</div><div class="hub-sp-card">'+heading('Актуальность сведений','Требуется проверять перед сделкой')+'<p class="hub-sp-source">Последняя проверка: '+esc(date)+'</p><p class="hub-sp-muted">Планируемые сети, ориентировочные цены и тарифы не подтверждают фактическое подключение или окончательные условия договора.</p>'+(office?'<p class="hub-sp-doc-site">'+office+'</p>':'')+'</div></div></section>'
+  +'</div>'
+  +'<div class="hub-sp-bottom hub-internal-only"><button type="button" class="hub-feedback-trigger" data-hub-report-village="'+esc(d.name)+'">⚑ Сообщить о неточности</button><section id="hubVillagePrivate" class="hub-village-private"><h3>🔒 Партнёрские условия</h3><p>Проверяем доступ…</p></section></div>';
+}
+function setupSettlementDescription(){
+ const content=$('hubVillageContent'),description=content?.querySelector('#hubSettlementDescription'),toggle=content?.querySelector('[data-hub-sp-description-toggle]');
+ if(!description||!toggle)return;
+ description.classList.remove('is-expanded');
+ toggle.setAttribute('aria-expanded','false');
+ toggle.innerHTML='Читать полностью <span aria-hidden="true">⌄</span>';
+ toggle.hidden=true;
+ requestAnimationFrame(()=>{
+  if(!description.isConnected)return;
+  toggle.hidden=description.scrollHeight<=description.clientHeight+2;
+ });
+}
+function setSettlementProfileTab(next,focus=false){
+ const host=$('hubVillageContent');if(!host)return;
+ const tabs=[...host.querySelectorAll('[data-hub-sp-tab]')];
+ const target=tabs.find(x=>x.dataset.hubSpTab===next);if(!target)return;
+ tabs.forEach(b=>{const active=b===target;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1});
+ host.querySelectorAll('[data-hub-sp-panel]').forEach(p=>{p.hidden=p.dataset.hubSpPanel!==next});
+ if(focus)target.focus();
+}
+async function openDetail(name){const token=++detailToken;const row=(window.SETTLEMENTS_DATA||[]).find(x=>x.name===name)||(typeof SETTLEMENTS_DATA!=='undefined'?SETTLEMENTS_DATA.find(x=>x.name===name):null);if(!row)return;const d=row;$('hubVillageTitle').textContent=d.name;$('hubVillageSubtitle').textContent=[d.partner,d.direction,d.highway].filter(Boolean).join(' · ');$('hubVillageContent').innerHTML=settlementProfile(d);$('hubVillageOverlay').hidden=false;setupSettlementDescription();document.body.classList.add('hub-settlement-open');if(meeting){$('hubVillagePrivate')?.remove();return;}const client=db();if(!client)return;const {data:{session}}=await client.auth.getSession();if(token!==detailToken||meeting)return;if(!session){$('hubVillagePrivate')?.remove();return;}const {data:allowed,error:ae}=await client.rpc('is_hub_agent');if(token!==detailToken||meeting)return;if(ae||allowed!==true){$('hubVillagePrivate')?.remove();return;}client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').maybeSingle().then(({data,error})=>{if(token!==detailToken||meeting)return;if(error||!data?.id){const el=$('hubVillageOffers');if(el)el.innerHTML='<h3>Предложения и цены</h3><p>Не удалось определить посёлок в базе.</p>';return;}loadVillageOffers(client,data.id,token)});let record=privateCache.get(name);if(!record){const {data:pub,error:pe}=await client.from('hub_settlements').select('id').eq('name',name).eq('visibility','published').limit(2);if(pe){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Ошибка загрузки: '+esc(pe.message)+'</p>';return;}if(pub?.length!==1){$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось однозначно сопоставить запись. Проверьте название в админке.</p>';return;}const {data:priv,error:err}=await client.from('hub_settlement_private').select('commission,payment_terms,client_registration_terms,contact_name,contact_position,contact_phone,contact_telegram,contact_max,internal_notes').eq('settlement_id',pub[0].id).maybeSingle();if(err){if(token===detailToken&&!meeting)$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3><p>Не удалось получить данные: '+esc(err.message)+'</p>';return;}record=priv||{};privateCache.set(name,record);}if(token!==detailToken||meeting||$('hubVillageOverlay').hidden)return;
+let developerTerms=null;
+try{
+ const developerKey=String(d.partner||'').trim().toLocaleLowerCase('ru');
+ if(developerKey){
+  const {data:defaults,error:de}=await client.from('hub_developer_terms').select('commission,payment_terms,client_registration_terms,contact_name,contact_position,contact_phone,contact_telegram,contact_max,internal_notes').eq('developer_key',developerKey).maybeSingle();
+  if(de)console.warn('HUB developer terms:',de.message);
+  else developerTerms=defaults;
+ }
+}catch(error){console.warn('HUB developer terms:',error)}
+if(token!==detailToken||meeting||$('hubVillageOverlay').hidden)return;
+const localTerms=record;
+record={...developerTerms,...localTerms};
+for(const key of ['commission','payment_terms','client_registration_terms','contact_name','contact_position','contact_phone','contact_telegram','contact_max','internal_notes']){
+ if(!String(localTerms[key]||'').trim())record[key]=developerTerms?.[key]||'';
+}
+const pairs=[['Комиссия',record.commission],['Порядок выплаты',record.payment_terms],['Фиксация клиента',record.client_registration_terms],['Куратор',record.contact_name],['Должность',record.contact_position],['Телефон',record.contact_phone],['Telegram',record.contact_telegram],['MAX',record.contact_max],['Внутренние примечания',record.internal_notes]];$('hubVillagePrivate').innerHTML='<h3>🔒 Партнёрские условия</h3>'+(developerTerms?'<p class="hub-developer-inheritance">Общие условия девелопера · индивидуальные значения посёлка имеют приоритет.</p>':'')+pairs.map(([k,v])=>'<div class="hub-village-private-row"><span>'+esc(k)+'</span><strong>'+esc(v||'Уточнить')+'</strong></div>').join('');}
+function init(){if(!$('hubMeetingToggle'))return;window.addEventListener('hub:developer-terms-updated',()=>privateCache.clear());applyMeeting();$('hubMeetingToggle').onclick=()=>{if(meeting&&!confirm('Завершить встречу и снова показать внутреннюю информацию?'))return;meeting=!meeting;applyMeeting();if(!$('hubVillageOverlay').hidden){const n=$('hubVillageTitle').textContent;openDetail(n)} };$('hubProfileToggle').onclick=async()=>{const menu=$('hubProfileMenu');menu.hidden=!menu.hidden;$('hubProfileToggle').setAttribute('aria-expanded',String(!menu.hidden));if(!menu.hidden)await profile()};$('hubProfileAuthAction').onclick=()=>{$('hubProfileMenu').hidden=true;$('hub5AuthButton').click()};$('hubToolsToggle').onclick=()=>{const menu=$('hubToolsMenu'),toggle=$('hubToolsToggle');if(menu.parentElement!==document.body)document.body.appendChild(menu);const open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open){const r=toggle.getBoundingClientRect();menu.style.position='fixed';menu.style.top=(r.bottom+7)+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-238))+'px';menu.style.right='auto';}};for(const [id,target] of [['hubToolZouit','zouit'],['hubToolPlots','plots']])$(id).onclick=()=>{$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');document.querySelector('#hubTopnav [data-go="'+target+'"]').click();document.querySelectorAll('#hubTopnav [data-go]').forEach(b=>b.classList.remove('active'));$('hubToolsToggle').classList.add('active')};document.addEventListener('click',e=>{if(!e.target.closest('.hub-profile-wrap'))$('hubProfileMenu').hidden=true;if(!e.target.closest('.hub-tools-wrap')&&!e.target.closest('#hubToolsMenu')){$('hubToolsMenu').hidden=true;$('hubToolsToggle').setAttribute('aria-expanded','false');}const b=e.target.closest('[data-village-detail]');if(b){e.preventDefault();e.stopPropagation();openDetail(b.dataset.villageDetail)}} ,true);document.addEventListener('hub:open-settlement-detail',event=>{const name=event.detail?.name;if(typeof name==='string'&&name.length<=200)openDetail(name)});$('hubVillageClose').onclick=closeDetail;$('hubVillageContent').addEventListener('click',e=>{const tab=e.target.closest('[data-hub-sp-tab]');if(tab){setSettlementProfileTab(tab.dataset.hubSpTab);return}const descriptionToggle=e.target.closest('[data-hub-sp-description-toggle]');if(descriptionToggle){const description=$('hubSettlementDescription');if(description){const expanded=description.classList.toggle('is-expanded');descriptionToggle.setAttribute('aria-expanded',String(expanded));descriptionToggle.innerHTML=expanded?'Свернуть <span aria-hidden="true">⌃</span>':'Читать полностью <span aria-hidden="true">⌄</span>';}return}if(e.target.closest('[data-hub-sp-to-architecture]')){setSettlementProfileTab('architecture');return}if(e.target.closest('[data-hub-sp-houses]')){closeDetail();const btn=document.querySelector('#hubTopnav [data-go="projects"]');if(btn)btn.click();return}});$('hubVillageContent').addEventListener('keydown',e=>{const tabs=[...$('hubVillageContent').querySelectorAll('[data-hub-sp-tab]')],i=tabs.indexOf(document.activeElement);if(i<0)return;const next=e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:-1;if(next<0)return;e.preventDefault();setSettlementProfileTab(tabs[next].dataset.hubSpTab,true)});$('hubVillageOverlay').onclick=e=>{if(e.target===$('hubVillageOverlay'))closeDetail()};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hubVillageOverlay').hidden)closeDetail()});document.addEventListener('click',e=>{if(e.target.closest('#hubTopnav [data-go]')&&!e.target.closest('.hub-legacy-tool'))$('hubToolsToggle').classList.remove('active')});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
@@ -1905,5 +2195,105 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <dialog id="hubFeedbackDialog"><div class="hfb-wrap"><div class="hfb-head"><h2 id="hfbTitle">Обратная связь</h2><button type="button" class="hfb-close" id="hfbClose">✕</button></div><div id="hfbBody"></div><p id="hfbStatus" class="hfb-status" role="status"></p></div></dialog>
 <script id="hub-feedback-js" src="assets/js/feedback.js"></script>
 
-</body>
+<style id="hub-infra-css">
+.v-admin-infrastructure{margin:16px 0;padding:16px;border:1px solid #e3eaf0;background:#fbfcfd;border-radius:13px;min-width:0}.v-admin-infrastructure legend{padding:0 7px;font-size:14px;font-weight:850}.v-admin-infrastructure p{font-size:12px;color:#607482}.v-admin-infrastructure select{width:100%;padding:10px;border-radius:9px;border:1px solid #dfe6eb;font:inherit;background:white}
+.hub-infra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.hub-infra-row{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #e8edf1;border-radius:11px;background:#f7f9fb}.hub-infra-row span{font-size:11px;color:#788996}.hub-infra-row strong{font-size:12px;color:#273d4a}.hub-infra-strong{font-weight:800;font-size:13px}.hub-infra-copy{font-size:12px;line-height:1.6;white-space:pre-wrap}.hub-infra-amount{font-size:21px;font-weight:850;color:#c66b14}.hub-infra-verified{padding:8px;font-size:11px;color:#758895}.hub-infrastructure a,.hub-infra-verified a{color:#b96412}@media(max-width:550px){.hub-infra-grid{grid-template-columns:1fr}}
+</style><style id="hub-village-quickfacts-css">
+.hub-village-quickfacts{display:flex;gap:5px;flex-wrap:wrap;margin:9px 0}.hub-village-quickfacts:empty{display:none}.hub-village-quickfacts span{font-size:10px;line-height:1.3;color:#536877;background:#edf4f7;border:1px solid #e2eaef;border-radius:7px;padding:5px 8px}
+</style>
+<style id="hub-settlement-profile-css">
+/* Settlement detail: editorial layout, responsive tabs, verified-only facts */
+body.hub-settlement-open{overflow:hidden}
+#hubVillageOverlay .hub-village-modal{width:min(1280px,calc(100vw - 28px));height:min(94dvh,1020px);max-height:94dvh;padding:0;display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:#fffdfb}
+#hubVillageOverlay .hub-village-head{padding:21px 28px 17px;border-bottom:1px solid #eae5df;background:#fffdfb;flex:none;align-items:center}
+#hubVillageOverlay .hub-village-head h2{font-size:clamp(23px,2.4vw,36px);line-height:1.13}
+#hubVillageOverlay .hub-village-note{color:#75818a;font-size:12px}
+#hubVillageOverlay #hubVillageContent{overflow-y:auto;overscroll-behavior:contain;padding:22px 28px 30px}
+#hubVillageOverlay .hub-village-close{font-weight:750;flex:none}
+.hub-sp-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.hub-sp-topline>span{font-size:11px;letter-spacing:.08em;font-weight:800;color:#9e620d}
+.hub-sp-house-cta{background:#ff8001;color:white;border:0;border-radius:11px;padding:12px 19px;font-weight:800;cursor:pointer}
+.hub-sp-house-cta:hover{background:#db6c00}
+.hub-sp-lead{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.hub-sp-photo{border-radius:16px;overflow:hidden;min-height:0;aspect-ratio:16/9;align-self:start;background:#f1f3f5}
+.hub-sp-photo img{width:100%;height:100%;max-height:none;display:block;object-fit:cover}
+.hub-settlement-no-photo{min-height:290px;display:grid;place-items:center;color:#8b9aa3;padding:30px;text-align:center}
+.hub-sp-lead-right{display:flex;flex-direction:column;gap:15px;min-width:0}
+.hub-sp-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;background:#fcf7f1;border:1px solid #f1e8dd}
+.hub-sp-kpis>div{padding:17px 12px;border-right:1px solid #eee6de;min-width:0}.hub-sp-kpis>div:last-child{border:0}
+.hub-sp-kpis span{display:block;color:#697783;font-size:11px;margin-bottom:7px}.hub-sp-kpis strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.hub-sp-lead-description{color:#435461;font-size:13px;line-height:1.7;white-space:pre-line;margin:0;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.hub-sp-price-block{margin-top:auto;border-radius:14px;border:1px solid #ece6df;padding:17px 19px;background:#fff;display:flex;flex-direction:column;gap:5px}
+.hub-sp-price-block span{color:#6b7984;font-size:11px}.hub-sp-price-block strong{font-size:26px;letter-spacing:-.03em}.hub-sp-price-block small{color:#9a8b7b;font-size:11px}
+.hub-sp-tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #e7e9eb;margin-top:22px;margin-bottom:18px;scrollbar-width:thin}
+.hub-sp-tabs button{border:0;border-bottom:3px solid transparent;background:transparent;padding:13px 15px;white-space:nowrap;cursor:pointer;font-size:13px;font-weight:700;color:#697985}
+.hub-sp-tabs button.active{border-bottom-color:#ff8001;color:#293d49}.hub-sp-tabs button:hover{color:#d36b00}
+.hub-sp-panel[hidden]{display:none!important}
+.hub-sp-grid{display:grid;grid-template-columns:1.2fr 1.15fr .85fr;gap:15px;align-items:start}
+.hub-sp-panel:not([data-hub-sp-panel="overview"]) .hub-sp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hub-sp-card{background:white;border:1px solid #e8ebee;border-radius:15px;padding:18px 20px;min-width:0;box-shadow:0 2px 6px #172f4010}
+.hub-sp-section-heading{margin-bottom:13px}.hub-sp-section-heading h3{margin:0 0 5px;color:#243642;font-size:19px}.hub-sp-section-heading p{margin:0;color:#7a8b97;font-size:11px;line-height:1.5}
+.hub-sp-utilities{display:grid;gap:0}.hub-sp-utility{display:grid;grid-template-columns:23px 1fr;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #f0f2f3}
+.hub-sp-utility:last-child{border:0}.hub-sp-utility-icon{color:#db790b;font-size:16px}.hub-sp-utility>span:nth-child(2){font-size:12px}.hub-sp-utility strong{grid-column:2;font-size:11px;color:#526775}
+.hub-sp-highlight{margin-top:13px;background:#eaf7ed;border:1px solid #d6ebdd;border-radius:10px;padding:12px;font-size:11px;color:#22583b}
+.hub-sp-highlight strong{display:block;margin-bottom:4px}.hub-sp-highlight p{margin:0;white-space:pre-line;line-height:1.6}
+.hub-sp-chip{background:#fff0df;display:inline-block;color:#a25700;padding:7px 11px;border-radius:20px;font-size:11px;font-weight:800;margin-bottom:14px}
+.hub-sp-preline{white-space:pre-line;font-size:12px;color:#394b56;line-height:1.7;max-height:300px;overflow-y:auto}
+.hub-sp-fee{font-size:24px;font-weight:850;margin:12px 0;color:#283946}
+.hub-sp-muted,.hub-sp-source{color:#74838d;font-size:12px;line-height:1.6}.hub-sp-links{display:grid;gap:12px}.hub-sp-links a,.hub-sp-card>a{color:#c36800;font-size:13px;font-weight:750}
+.hub-sp-plot-summary{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}.hub-sp-plot-summary>div{background:#f5f7f8;border-radius:10px;padding:15px;min-width:180px;font-size:12px;color:#60737d}.hub-sp-plot-summary strong{display:block;font-size:17px;color:#233945;margin-top:4px}
+.hub-sp-bottom{margin-top:22px;border-top:1px solid #eceff1;padding-top:18px}
+#hubVillageOverlay .hub-village-private{background:#fff8ef}
+@media(max-width:1020px){.hub-sp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-sp-lead{grid-template-columns:1.15fr 1fr}.hub-sp-photo{min-height:240px}}
+@media(max-width:700px){#hubVillageOverlay{padding:0}#hubVillageOverlay .hub-village-modal{height:100dvh;max-height:100dvh;width:100%;border-radius:0}#hubVillageOverlay .hub-village-head{padding:14px 16px}#hubVillageOverlay #hubVillageContent{padding:15px 14px 28px}.hub-sp-topline{align-items:flex-start;flex-direction:column}.hub-sp-house-cta{width:100%}.hub-sp-lead{grid-template-columns:1fr}.hub-sp-photo{min-height:0;height:230px;aspect-ratio:auto}.hub-sp-kpis strong{font-size:13px}.hub-sp-grid,.hub-sp-panel:not([data-hub-sp-panel="overview"]) .hub-sp-grid{grid-template-columns:1fr}.hub-sp-tabs button{padding:12px 13px}.hub-sp-price-block strong{font-size:22px}}
+</style>
+<style id="hub-settlement-polish-css">
+.hub-sp-arch-summary{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.hub-sp-arch-summary .hub-sp-chip{margin:0}.hub-sp-style-chips{display:flex;gap:7px;flex-wrap:wrap}.hub-sp-style-chips span{font-size:11px;font-weight:750;border:1px solid #e8dfd3;border-radius:20px;background:#fff9f0;padding:7px 10px;color:#86511d}.hub-sp-text-button{background:none;border:0;color:#ba6206;font-weight:800;font-size:12px;margin:17px 0 0;padding:0;cursor:pointer}
+.hub-sp-arch-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:18px 0}.hub-sp-rule{display:flex;align-items:flex-start;gap:11px;padding:15px;border:1px solid #e5ebee;background:#fafbfc;border-radius:13px;min-width:0}.hub-sp-rule-icon{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#fff0de;color:#b86500;font-size:17px}.hub-sp-rule strong{display:block;font-size:13px;margin:0 0 7px;color:#2d3e48}.hub-sp-rule p{color:#5d7180;font-size:12px;line-height:1.55;margin:0}
+.hub-sp-fullrules{border-top:1px solid #e7ecee;padding:15px 0 0;margin-top:12px}.hub-sp-fullrules summary{cursor:pointer;font-size:12px;font-weight:850;color:#495f6e;display:flex;justify-content:space-between}.hub-sp-fullrules summary span{color:#bd6a10;font-weight:700}.hub-sp-fullrules p{white-space:pre-line;font-size:12px;line-height:1.75;color:#5a6f7a;padding:14px;background:#f7f9fa;border-radius:10px}.hub-sp-rules-link{padding-top:13px}
+.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utility{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:1px solid #e7ecef;padding:17px;border-radius:13px;background:#f9fbfc;min-width:0}.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utility-icon{font-size:22px;margin-bottom:4px}.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utility>span:nth-child(2){font-weight:750;color:#354b58;font-size:13px}.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utility strong{grid-column:auto;font-size:12px;line-height:1.6}
+.hub-sp-doc-grid{grid-template-columns:minmax(0,2fr) minmax(260px,1fr)!important}.hub-sp-documents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:16px}.hub-sp-doc{display:flex;align-items:start;gap:10px;border:1px solid #e4e9ec;border-radius:13px;padding:15px;background:#fbfcfd;min-width:0}.hub-sp-doc-icon{width:36px;height:36px;flex:none;display:grid;place-items:center;background:#fff1df;color:#bc6808;border-radius:10px;font-size:19px}.hub-sp-doc-info{flex:1;min-width:0}.hub-sp-doc-info strong{display:block;font-size:12px;color:#2d4250}.hub-sp-doc-info p{color:#788a96;font-size:11px;line-height:1.5;margin:6px 0 0}.hub-sp-doc-action{align-self:center;flex:none}.hub-sp-doc-action span{font-size:10px;color:#7e8d96;background:#eef2f4;padding:6px 9px;border-radius:12px;white-space:nowrap}.hub-sp-doc-action a{font-size:11px;color:#b4640c;font-weight:800;white-space:nowrap}.hub-sp-doc-site{margin-top:20px}
+@media(max-width:1050px){.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utilities{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-sp-documents{grid-template-columns:1fr}}@media(max-width:700px){.hub-sp-arch-details{grid-template-columns:1fr}.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utilities{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-sp-doc-grid{grid-template-columns:1fr!important}.hub-sp-documents{grid-template-columns:1fr}}@media(max-width:430px){.hub-sp-panel[data-hub-sp-panel="communications"] .hub-sp-utilities{grid-template-columns:1fr}}
+</style><script src="assets/js/settlement-house-matches.js"></script>
+
+<style id="hub-planned-connection-css">
+.v-admin-planned-period[hidden]{display:none!important}
+.v-admin-infrastructure .v-admin-planned-period{background:#fff7ed;border:1px solid #ffdbb2;border-radius:10px;padding:12px}
+.v-admin-infrastructure .v-admin-planned-period input{width:100%;margin-top:7px}
+.v-admin-infrastructure .v-admin-planned-period small{display:block;color:#a86a31;font-size:11px;margin-top:5px}
+</style><style id="hub-developer-admin-css">
+#villageDeveloperForm[hidden]{display:none!important}
+#villageDeveloperForm{padding:18px;border:1px solid #e8dfd3;border-radius:14px;background:#fffaf4;margin:16px 0}
+#villageDeveloperForm>h3{margin:0 0 8px}#villageDeveloperForm>p{font-size:12px;color:#6b7982;line-height:1.55}
+.v-admin-developer-button{border:1px solid #ffbd7d!important;border-radius:10px;background:#fff3e7!important;color:#915005!important;font-weight:800;cursor:pointer}
+.v-admin-inherit-note{background:#edf6fb;color:#35566b;padding:12px;border:1px solid #d6e8f3;border-radius:10px;font-size:12px;line-height:1.5}
+</style><style id="hub-deadline-monitor-css">
+.hub-settlement-deadline-warnings{background:#fff7e9;border:1px solid #f1d8ae;border-radius:12px;padding:13px 15px;margin-bottom:15px;line-height:1.55}
+.hub-settlement-deadline-warnings>strong{font-size:13px;color:#86510d;display:block;margin-bottom:7px}
+.hub-settlement-deadline-warning{font-size:12px;padding:7px 0;color:#7a4918}
+.hub-settlement-deadline-warning+.hub-settlement-deadline-warning{border-top:1px solid #eedcbb}
+.hub-settlement-deadline-warning.is-overdue{color:#a73529}
+.hub-settlement-deadline-warnings small{display:block;color:#9a7f64;margin-top:8px;font-size:10px}
+.hub-developer-inheritance{margin:7px 0 12px;color:#8b6a36;font-size:11px}
+</style><style id="hub-deadline-admin-css">
+.hub-deadline-catalog-flag{display:inline-flex;color:#99550c;background:#fff2df;border:1px solid #f5dab3;border-radius:8px;font-size:11px;font-weight:800;padding:7px 10px;margin:6px 0}
+.v-admin-deadline-alerts:not(:empty){border-radius:11px;border:1px solid #edcd96;color:#87500a;background:#fff6e8;padding:12px 14px;font-size:12px;margin:12px 0;line-height:1.55}
+</style><style id="hub-settlement-description-expand-css">
+.hub-sp-description-wrap{min-width:0}
+.hub-sp-lead-description.is-expanded{display:block;-webkit-line-clamp:unset;max-height:none;overflow:visible}
+.hub-sp-description-toggle{border:0;background:transparent;color:#ba6206;font-size:12px;font-weight:800;cursor:pointer;padding:7px 0 0;text-align:left}
+.hub-sp-description-toggle[hidden]{display:none!important}
+.hub-sp-description-toggle:hover{text-decoration:underline}
+.hub-sp-description-toggle:focus-visible{outline:2px solid #ff8001;outline-offset:3px;border-radius:4px}
+.hub-sp-description-toggle span{margin-left:4px}
+</style><style id="hub-quarter-picker-css">
+.v-admin-planned-title{display:block;font-size:12px;font-weight:800;color:#6b451b;margin-bottom:8px}
+.v-admin-planned-period .v-admin-quarter-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v-admin-planned-period .v-admin-quarter-controls label{font-size:12px;color:#516673;font-weight:700}
+.v-admin-planned-period .v-admin-quarter-controls select{width:100%;margin-top:5px}
+.v-admin-planned-period [data-planned-custom][hidden]{display:none!important}
+.v-admin-planned-period [data-planned-custom] {display:block;margin-top:8px}
+.v-admin-planned-period [data-planned-custom] input{margin-top:5px}
+@media(max-width:600px){.v-admin-planned-period .v-admin-quarter-controls{grid-template-columns:1fr}}
+</style><style id="hub-settlement-format-css">#villageAdminArchitecture[hidden]{display:none!important}.v-admin-architecture-hint{font-size:12px;color:#667789}</style></body>
 </html>
