@@ -1650,6 +1650,52 @@ window.addEventListener('focus',()=>{if(!panel.classList.contains('hidden')&&rea
 .hub5105-badge[hidden]{display:none!important}
 .hub5105-inline{position:static;vertical-align:middle;margin-left:7px;box-shadow:none}
 </style>
+<script id="hub-signup-guard">
+const hubSignupGuard = (() => {
+  const key = 'hub.signup.until.v1';
+  let busy = false, until = 0, timer;
+  const labels = new Map();
+  function refresh() {
+    clearTimeout(timer);
+    try {
+      const saved = Number(localStorage.getItem(key));
+      if (saved > Date.now() && saved <= Date.now() + 60000) until = Math.max(until, saved);
+    } catch {}
+    const seconds = Math.ceil((until - Date.now()) / 1000);
+    for (const [button, label] of labels) {
+      button.disabled = busy || seconds > 0;
+      button.textContent = busy ? 'Отправляем…' : seconds > 0 ? 'Повтор через ' + seconds + ' с' : label;
+    }
+    if (seconds > 0) timer = setTimeout(refresh, 500);
+    return !busy && seconds <= 0;
+  }
+  function init() {
+    for (const button of document.querySelectorAll('#hub510RegisterSubmit, #hub5102RegForm [type=submit]')) {
+      labels.set(button, button.textContent);
+    }
+    refresh();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.addEventListener('storage', e => { if (e.key === key) refresh(); });
+  return {
+    begin() {
+      if (!refresh()) return false;
+      busy = true;
+      refresh();
+      return true;
+    },
+    finish(cooldown) {
+      busy = false;
+      if (cooldown) {
+        until = Date.now() + 60000;
+        try { localStorage.setItem(key, String(until)); } catch {}
+      }
+      refresh();
+    }
+  };
+})();
+</script>
 <script id="hub510-registration-js">(()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1662,7 +1708,7 @@ async function isAdmin(){const {data:{user}}=await db.auth.getUser();if(!user)re
 let hub5105Timer=null,hub5105Seq=0,hub5105Admin=false;
 function hub5105Paint(n,partnerCount=0){const agentCount=Math.max(0,Number(n)||0),partners=Math.max(0,Number(partnerCount)||0),count=agentCount+partners;for(const [id,value] of [['hub5105ProfileBadge',count],['hub5105RegistryBadge',agentCount],['hub513PartnerBadge',partners]]){const el=$(id);if(!el)continue;el.hidden=!hub5105Admin||!value;el.textContent=value>99?'99+':String(value);}const profile=$('hubProfileToggle');if(profile)profile.setAttribute('aria-label',hub5105Admin&&count?'Профиль: '+count+' заявок и проектов требуют внимания':'Профиль');}
 async function hub5105Refresh(){if(!db)return;const seq=++hub5105Seq;try{const admin=await isAdmin();if(seq!==hub5105Seq)return;hub5105Admin=admin;if(!admin){hub5105Paint(0);return;}const results=await Promise.allSettled([db.from('hub_agent_registrations').select('user_id',{count:'exact',head:true}).eq('status','pending'),db.from('hub_partner_requests').select('user_id',{count:'exact',head:true}).eq('status','pending'),db.from('hub_partner_submissions').select('id',{count:'exact',head:true}).eq('status','review')]);if(seq!==hub5105Seq)return;const counts=results.map((r,i)=>{if(r.status==='rejected'||r.value.error){console.warn('HUB: счётчик '+i+' недоступен',r.status==='rejected'?r.reason:r.value.error);return 0;}return r.value.count||0;});hub5105Paint(counts[0],counts[1]+counts[2]);}catch(err){console.warn('HUB: не удалось обновить счётчик заявок',err);if(seq===hub5105Seq){hub5105Admin=false;hub5105Paint(0);}}}
-async function register(e){e.preventDefault();const f=e.currentTarget;const v=Object.fromEntries(new FormData(f));const name=String(v.full_name||'').trim().replace(/\s+/g,' '),phone=String(v.phone||'').trim(),email=String(v.email||'').trim().toLowerCase();if(name.length<5||!/^\+?[\d\s()\-]{10,30}$/.test(phone)){msg('hub510RegisterMessage','Проверь ФИО и номер телефона.',true);return}if(v.password!==v.password_confirm){msg('hub510RegisterMessage','Пароли не совпадают.',true);return}const b=$('hub510RegisterSubmit');b.disabled=true;msg('hub510RegisterMessage','Регистрируем заявку…');try{const {error}=await db.auth.signUp({email,password:v.password,options:{data:{hub_full_name:name,hub_phone:phone,hub_registration:true},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;f.reset();msg('hub510RegisterMessage','Заявка отправлена. Проверьте электронную почту и подтвердите адрес по ссылке из письма. Затем дождитесь одобрения администратора.');}catch(err){const limited=err?.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(err?.message||'');msg('hub510RegisterMessage',limited?'Сервис отправки писем временно достиг лимита. Заявка могла не сохраниться. Не отправляйте форму повторно несколько раз; обратитесь к администратору ХАБа.':'Ошибка регистрации: '+err.message,true)}finally{b.disabled=false}}
+async function register(e){e.preventDefault();const f=e.currentTarget;const v=Object.fromEntries(new FormData(f));const name=String(v.full_name||'').trim().replace(/\s+/g,' '),phone=String(v.phone||'').trim(),email=String(v.email||'').trim().toLowerCase();if(name.length<5||!/^\+?[\d\s()\-]{10,30}$/.test(phone)){msg('hub510RegisterMessage','Проверь ФИО и номер телефона.',true);return}if(v.password!==v.password_confirm){msg('hub510RegisterMessage','Пароли не совпадают.',true);return}if(!hubSignupGuard.begin())return;let cooldown=false;msg('hub510RegisterMessage','Регистрируем заявку…');try{const {error}=await db.auth.signUp({email,password:v.password,options:{data:{hub_full_name:name,hub_phone:phone,hub_registration:true},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;cooldown=true;f.reset();msg('hub510RegisterMessage','Заявка отправлена. Проверьте электронную почту и подтвердите адрес по ссылке из письма. Затем дождитесь одобрения администратора.');}catch(err){const limited=err?.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(err?.message||'');cooldown=limited||err?.status===429;msg('hub510RegisterMessage',limited?'Сервис отправки писем временно достиг лимита. Заявка могла не сохраниться. Не отправляйте форму повторно несколько раз; обратитесь к администратору ХАБа.':'Ошибка регистрации: '+err.message,true)}finally{hubSignupGuard.finish(cooldown)}}
 async function load(){if(!await isAdmin()){msg('hub510AdminMessage','Доступ только для администратора.',true);$('hub510AgentRows').replaceChildren();return}msg('hub510AdminMessage','Загружаем заявки…');const {data,error}=await db.from('hub_agent_registrations').select('user_id,full_name,phone,email,status,created_at').order('created_at',{ascending:false});if(error){msg('hub510AdminMessage',error.message,true);return}msg('hub510AdminMessage','Зарегистрировано: '+data.length);$('hub510AgentRows').innerHTML=data.length?data.map(a=>`<tr><td><strong>${esc(a.full_name)}</strong></td><td>${esc(a.phone)}</td><td>${esc(a.email)}</td><td>${esc(new Date(a.created_at).toLocaleDateString('ru-RU'))}</td><td><span class="h510-tag ${esc(a.status)}">${esc(({pending:'Ожидает',approved:'Одобрен',rejected:'Отклонён'})[a.status]||a.status)}</span></td><td>${a.status==='pending'?`<button type="button" class="h510-primary" data-id="${esc(a.user_id)}" data-status="approved">Одобрить</button> `:''}${a.status!=='rejected'?`<button type="button" class="h510-secondary" data-id="${esc(a.user_id)}" data-status="rejected">${a.status==='approved'?'Отозвать':'Отклонить'}</button>`:''}${a.status==='rejected'?`<button type="button" class="h510-secondary" data-id="${esc(a.user_id)}" data-status="approved">Одобрить</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6">Пока нет заявок.</td></tr>'}
 async function update(e){const b=e.target.closest('button[data-id][data-status]');if(!b)return;if(!await isAdmin())return;const status=b.dataset.status,id=b.dataset.id;if(!confirm((status==='approved'?'Одобрить доступ?':'Отклонить или отозвать доступ?')))return;b.disabled=true;const {error}=await db.rpc('hub_review_agent_registration',{p_user_id:id,p_status:status});if(error){msg('hub510AdminMessage','Ошибка: '+error.message,true);b.disabled=false;return}await load();await hub5105Refresh()}
 async function openAdmin(){if(!await isAdmin()){alert('Реестр доступен только администратору.');return}$('hubProfileMenu').hidden=true;$('hub510AdminDialog').showModal();await load()}
@@ -1690,7 +1736,7 @@ if(admin.data===true||agent.data===true){unlock();return;}
 lock(true);const partnerLink=$('hub5102PartnerLink');partnerLink.classList.add('hub5102-hide');const {data:partner,error:partnerError}=await client.from('hub_partner_members').select('status').eq('user_id',user.id).maybeSingle();if(!partnerError&&partner?.status==='active'){partnerLink.classList.remove('hub5102-hide');$('hub5102PendingCard').querySelector('h1').textContent='Партнёрский доступ';$('hub5102PendingText').textContent='Вы вошли как '+(user.email||'пользователь')+'. Ваш кабинет партнёра доступен отдельно. Для входа в основной HUB требуется роль агента.';return;}$('hub5102PendingCard').querySelector('h1').textContent='Заявка на рассмотрении';const {data}=await client.from('hub_agent_registrations').select('status').eq('user_id',user.id).maybeSingle();$('hub5102PendingText').textContent=data?.status==='rejected'?'Доступ отклонён или отозван. Обратитесь к администратору.': 'Вы вошли как '+(user.email||'пользователь')+'. Дождитесь одобрения администратора.';
 }catch(e){lock();message('Ошибка проверки доступа: '+e.message,true)}finally{checking=false;if(recheckRequested){recheckRequested=false;queueMicrotask(check);}}}
 async function login(e){e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]');b.disabled=true;message('Входим…');try{const v=Object.fromEntries(new FormData(f));const {error}=await client.auth.signInWithPassword({email:String(v.email).trim(),password:v.password});if(error)throw error;await check()}catch(e){message('Ошибка входа: '+e.message,true)}finally{b.disabled=false}}
-async function register(e){e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]'),v=Object.fromEntries(new FormData(f));const name=String(v.full_name||'').trim().replace(/\s+/g,' '),phone=String(v.phone||'').trim();if(name.length<5||!/^[+\d\s()\-]{10,30}$/.test(phone)){message('Проверьте ФИО и номер телефона.',true);return}if(v.password!==v.password_confirm){message('Пароли не совпадают.',true);return}b.disabled=true;message('Отправляем заявку…');try{const {error}=await client.auth.signUp({email:String(v.email).trim().toLowerCase(),password:v.password,options:{data:{hub_full_name:name,hub_phone:phone,hub_registration:true},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;const email=String(v.email).trim().toLowerCase();f.reset();emailNotice(email)}catch(e){const limited=e?.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(e?.message||'');message(limited?'Не удалось отправить письмо подтверждения: исчерпан лимит почтового сервиса. Заявка могла не сохраниться. Не отправляйте её повторно несколько раз — сообщите администратору ХАБа.':'Ошибка регистрации: '+e.message,true)}finally{b.disabled=false}}
+async function register(e){e.preventDefault();const f=e.currentTarget,v=Object.fromEntries(new FormData(f));const name=String(v.full_name||'').trim().replace(/\s+/g,' '),phone=String(v.phone||'').trim();if(name.length<5||!/^[+\d\s()\-]{10,30}$/.test(phone)){message('Проверьте ФИО и номер телефона.',true);return}if(v.password!==v.password_confirm){message('Пароли не совпадают.',true);return}if(!hubSignupGuard.begin())return;let cooldown=false;message('Отправляем заявку…');try{const {error}=await client.auth.signUp({email:String(v.email).trim().toLowerCase(),password:v.password,options:{data:{hub_full_name:name,hub_phone:phone,hub_registration:true},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;cooldown=true;const email=String(v.email).trim().toLowerCase();f.reset();emailNotice(email)}catch(e){const limited=e?.code==='over_email_send_rate_limit'||/email rate limit exceeded/i.test(e?.message||'');cooldown=limited||e?.status===429;message(limited?'Не удалось отправить письмо подтверждения: исчерпан лимит почтового сервиса. Заявка могла не сохраниться. Не отправляйте её повторно несколько раз — сообщите администратору ХАБа.':'Ошибка регистрации: '+e.message,true)}finally{hubSignupGuard.finish(cooldown)}}
 function init(){if(!window.supabase){lock();message('Не удалось загрузить Supabase. Проверьте интернет и обновите страницу.',true);return}client=window.hubSupabaseClient(url,key);$('hub5102LoginTab').onclick=()=>showTab(false);$('hub5102RegTab').onclick=()=>showTab(true);$('hub5102LoginForm').addEventListener('submit',login);$('hub5102RegForm').addEventListener('submit',register);$('hub5106BackLogin').onclick=()=>{lock();showTab(false)};$('hub5102Recheck').onclick=check;$('hub5102Logout').onclick=async()=>{await client.auth.signOut();lock();showTab(false)};client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT'||event==='TOKEN_REFRESHED')setTimeout(check,0)});check();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script><!-- ED e M HUB 5.12: privacy-first analytics. Configure project keys below. -->
