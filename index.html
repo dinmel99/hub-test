@@ -679,7 +679,7 @@ async function loadSettlementsOnce(){
     );
     const {data: sbRows, error: sbError} = await settlementsClient
       .from('hub_settlements')
-      .select('id,name,partner,direction,highway,km,status,type,price_land,price_house,price_townhouse,min_plot_sotka,price_per_sotka_rub,price_data_status,klass,site,notes,photo,badge,lat,lon,electricity_status,electricity_kw,gas_status,water_status,sewer_status,internet_status,architecture_code_status,architecture_rules,architecture_rules_url,monthly_fee_rub,monthly_fee_includes,one_time_fees,infrastructure_checked_at,infrastructure_source_url,electricity_planned_period,gas_planned_period,water_planned_period,sewer_planned_period,internet_planned_period,presentation_url,masterplan_url,price_source_url,engineering_docs_url,service_rules_url')
+      .select('id,name,partner,direction,highway,km,status,type,price_land,price_house,price_townhouse,min_plot_sotka,price_per_sotka_rub,price_data_status,klass,site,notes,construction_timeline,purchase_methods,photo,badge,lat,lon,electricity_status,electricity_kw,gas_status,water_status,sewer_status,internet_status,architecture_code_status,architecture_rules,architecture_rules_url,monthly_fee_rub,monthly_fee_includes,one_time_fees,infrastructure_checked_at,infrastructure_source_url,electricity_planned_period,gas_planned_period,water_planned_period,sewer_planned_period,internet_planned_period,presentation_url,masterplan_url,price_source_url,engineering_docs_url,service_rules_url')
       .eq('visibility', 'published')
       .order('is_pinned', {ascending:false})
       .order('sort_priority', {ascending:true})
