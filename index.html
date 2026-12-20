@@ -336,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <label>Тип объекта<select id="filterType"><option value="">Все типы</option></select></label>
           <label>Направление<select id="filterDirection"><option value="">Все направления</option></select></label>
           <label>От МКАД, км (до)<input id="filterKm" type="number" min="0" step="5" placeholder="Например, 40" /></label>
-          <label>Газоснабжение<select id="filterVillageGas"><option value="">Любой статус</option><option value="connected">Подключён</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Водоснабжение<select id="filterVillageWater"><option value="">Любой статус</option><option value="connected">Подключена</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Архитектурный код<select id="filterVillageArch"><option value="">Любой статус</option><option value="yes">Обязателен</option><option value="no">Не обязателен</option></select></label><label>Взносы УК до, ₽/мес.<input type="number" id="filterVillageFee" min="0" step="500" placeholder="Например, 10 000"></label><button class="clear-filters" id="clearFilters" type="button">Сбросить фильтры</button>
+          <label class="hub-extra-settlement-filter" hidden>Газоснабжение<select id="filterVillageGas"><option value="">Любой статус</option><option value="connected">Подключён</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label class="hub-extra-settlement-filter" hidden>Водоснабжение<select id="filterVillageWater"><option value="">Любой статус</option><option value="connected">Подключена</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label class="hub-extra-settlement-filter" hidden>Архитектурный код<select id="filterVillageArch"><option value="">Любой статус</option><option value="yes">Обязателен</option><option value="no">Не обязателен</option></select></label><label class="hub-extra-settlement-filter" hidden>Взносы УК до, ₽/мес.<input type="number" id="filterVillageFee" min="0" step="500" placeholder="Например, 10 000"></label><button class="clear-filters" id="clearFilters" type="button">Сбросить фильтры</button>
           <button type="button" id="btnToggleSplit" class="hub-map-toggle" role="switch" aria-checked="true" aria-label="Показать карту"><span class="hub-map-toggle-label">Показать карту</span><span class="hub-switch-track"><span class="hub-switch-thumb"></span></span></button>
         </div>
         <div class="catalog-mode"><span>Найденные предложения</span><div class="hub-engine-switch" hidden role="group" aria-label="Движок карты"><button type="button" id="hubUseLeaflet" class="active" aria-pressed="true">Leaflet</button><button type="button" id="hubUseYandex" aria-pressed="false">Яндекс</button></div></div>
@@ -782,7 +782,8 @@ function renderSettlementsList(){
   const type = document.getElementById('filterType').value;
   const direction = document.getElementById('filterDirection').value;
   const km = numericValue(document.getElementById('filterKm').value);
-  const gas=document.getElementById('filterVillageGas').value,water=document.getElementById('filterVillageWater').value,arch=document.getElementById('filterVillageArch').value,fee=numericValue(document.getElementById('filterVillageFee').value);
+  const extraValue=id=>{const el=document.getElementById(id);return el?.closest('label')?.hidden?'':(el?.value||'');};
+  const gas=extraValue('filterVillageGas'),water=extraValue('filterVillageWater'),arch=extraValue('filterVillageArch'),fee=numericValue(extraValue('filterVillageFee'));
   const body = document.getElementById('settlementsListBody');
   const rows = SETTLEMENTS_DATA.filter(d=>{
     if(q && !String(d.name||'').toLowerCase().includes(q)) return false;
@@ -2351,17 +2352,20 @@ body.hub-settlement-open{overflow:hidden}
 .v-admin-planned-period [data-planned-custom] input{margin-top:5px}
 @media(max-width:600px){.v-admin-planned-period .v-admin-quarter-controls{grid-template-columns:1fr}}
 </style><style id="hub-settlement-format-css">#villageAdminArchitecture[hidden]{display:none!important}.v-admin-architecture-hint{font-size:12px;color:#667789}</style><style id="hub-settlement-control-polish">
-/* Preserve visible field labels and keep all filters aligned on a compact desktop grid. */
+/* Extra filters remain in the DOM with their existing behavior, but can be re-enabled by removing hidden. */
+#panelSettlementsList .filter-controls .hub-extra-settlement-filter[hidden]{display:none!important}
+/* Preserve visible field labels and keep available filters aligned on a compact desktop grid. */
 #panelSettlementsList .filter-controls label:not(.hub-name-search){font-size:11px;font-weight:700;line-height:1.25;color:#5f6b75;gap:5px}
 @media(min-width:741px){
- #panelSettlementsList .filter-controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:12px 10px;overflow:visible}
+ #panelSettlementsList .filter-controls{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr)) minmax(0,1.05fr) minmax(0,1.1fr);align-items:end;gap:12px 10px;overflow:visible}
  #panelSettlementsList .filter-controls label,#panelSettlementsList .filter-controls .hub-name-search{min-width:0;width:100%;margin:0}
- #panelSettlementsList .filter-controls .hub-name-search{grid-column:span 2}
+ #panelSettlementsList .filter-controls .hub-name-search{grid-column:span 1}
  #panelSettlementsList .filter-controls label input,#panelSettlementsList .filter-controls label select{width:100%;min-width:0;box-sizing:border-box}
  #panelSettlementsList .filter-controls .clear-filters,#panelSettlementsList .filter-controls .hub-map-toggle{width:100%;height:45px;min-width:0;align-self:end;box-sizing:border-box;font-size:12px}
 }
-@media(min-width:741px) and (max-width:1100px){
+@media(min-width:741px) and (max-width:1200px){
  #panelSettlementsList .filter-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #panelSettlementsList .filter-controls .hub-name-search{grid-column:span 2}
 }
 /* Give the two plan actions identical dimensions, baseline, typography and link states. */
 .hub-sp-plan-viewer .hub-sp-section-heading{margin-bottom:12px}
