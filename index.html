@@ -335,8 +335,8 @@ document.addEventListener('DOMContentLoaded', function () {
           <label>Класс посёлка<select id="filterClass"><option value="">Все классы</option></select></label>
           <label>Тип объекта<select id="filterType"><option value="">Все типы</option></select></label>
           <label>Направление<select id="filterDirection"><option value="">Все направления</option></select></label>
-          <label>Км от МКАД (максимум)<input id="filterKm" type="number" min="0" step="5" placeholder="Например, 40 км" /></label>
-          <label>Газ<select id="filterVillageGas"><option value="">Любой статус</option><option value="connected">Подключён</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Вода<select id="filterVillageWater"><option value="">Любой статус</option><option value="connected">Подключена</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Архитектурный код<select id="filterVillageArch"><option value="">Любой статус</option><option value="yes">Обязателен</option><option value="no">Не обязателен</option></select></label><label>Взносы до, ₽/мес.<input type="number" id="filterVillageFee" min="0" step="500" placeholder="Например, 10000"></label><button class="clear-filters" id="clearFilters" type="button">Сбросить фильтры</button>
+          <label>От МКАД, км (до)<input id="filterKm" type="number" min="0" step="5" placeholder="Например, 40" /></label>
+          <label>Газоснабжение<select id="filterVillageGas"><option value="">Любой статус</option><option value="connected">Подключён</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Водоснабжение<select id="filterVillageWater"><option value="">Любой статус</option><option value="connected">Подключена</option><option value="border">По границе</option><option value="planned">Планируется</option><option value="absent">Отсутствует</option></select></label><label>Архитектурный код<select id="filterVillageArch"><option value="">Любой статус</option><option value="yes">Обязателен</option><option value="no">Не обязателен</option></select></label><label>Взносы УК до, ₽/мес.<input type="number" id="filterVillageFee" min="0" step="500" placeholder="Например, 10 000"></label><button class="clear-filters" id="clearFilters" type="button">Сбросить фильтры</button>
           <button type="button" id="btnToggleSplit" class="hub-map-toggle" role="switch" aria-checked="true" aria-label="Показать карту"><span class="hub-map-toggle-label">Показать карту</span><span class="hub-switch-track"><span class="hub-switch-thumb"></span></span></button>
         </div>
         <div class="catalog-mode"><span>Найденные предложения</span><div class="hub-engine-switch" hidden role="group" aria-label="Движок карты"><button type="button" id="hubUseLeaflet" class="active" aria-pressed="true">Leaflet</button><button type="button" id="hubUseYandex" aria-pressed="false">Яндекс</button></div></div>
@@ -2350,5 +2350,34 @@ body.hub-settlement-open{overflow:hidden}
 .v-admin-planned-period [data-planned-custom] {display:block;margin-top:8px}
 .v-admin-planned-period [data-planned-custom] input{margin-top:5px}
 @media(max-width:600px){.v-admin-planned-period .v-admin-quarter-controls{grid-template-columns:1fr}}
-</style><style id="hub-settlement-format-css">#villageAdminArchitecture[hidden]{display:none!important}.v-admin-architecture-hint{font-size:12px;color:#667789}</style></body>
+</style><style id="hub-settlement-format-css">#villageAdminArchitecture[hidden]{display:none!important}.v-admin-architecture-hint{font-size:12px;color:#667789}</style><style id="hub-settlement-control-polish">
+/* Preserve visible field labels and keep all filters aligned on a compact desktop grid. */
+#panelSettlementsList .filter-controls label:not(.hub-name-search){font-size:11px;font-weight:700;line-height:1.25;color:#5f6b75;gap:5px}
+@media(min-width:741px){
+ #panelSettlementsList .filter-controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:12px 10px;overflow:visible}
+ #panelSettlementsList .filter-controls label,#panelSettlementsList .filter-controls .hub-name-search{min-width:0;width:100%;margin:0}
+ #panelSettlementsList .filter-controls .hub-name-search{grid-column:span 2}
+ #panelSettlementsList .filter-controls label input,#panelSettlementsList .filter-controls label select{width:100%;min-width:0;box-sizing:border-box}
+ #panelSettlementsList .filter-controls .clear-filters,#panelSettlementsList .filter-controls .hub-map-toggle{width:100%;height:45px;min-width:0;align-self:end;box-sizing:border-box;font-size:12px}
+}
+@media(min-width:741px) and (max-width:1100px){
+ #panelSettlementsList .filter-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Give the two plan actions identical dimensions, baseline, typography and link states. */
+.hub-sp-plan-viewer .hub-sp-section-heading{margin-bottom:12px}
+.hub-sp-plan-viewer .hub-sp-section-heading h3{margin:0}
+.hub-sp-plan-viewer .hub-sp-plan-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.hub-sp-plan-viewer .hub-sp-plan-actions>button,.hub-sp-plan-viewer .hub-sp-plan-actions>a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:42px;margin:0;padding:10px 15px;border:1px solid #dfe4e8;border-radius:10px;font:700 13px/1.2 Inter,Arial,sans-serif;white-space:normal;text-align:center;text-decoration:none;cursor:pointer}
+.hub-sp-plan-viewer .hub-sp-plan-actions>button{color:#9a4c02;background:#fff6eb;border-color:#ffc88e}
+.hub-sp-plan-viewer .hub-sp-plan-actions>a,.hub-sp-plan-viewer .hub-sp-plan-actions>a:visited{color:#344553;background:#fff}
+.hub-sp-plan-viewer .hub-sp-plan-actions>button:hover{background:#ffead2;border-color:#ff8001}
+.hub-sp-plan-viewer .hub-sp-plan-actions>a:hover{background:#f6f8fa;border-color:#9cabb7}
+.hub-sp-plan-viewer .hub-sp-plan-actions>button:focus-visible,.hub-sp-plan-viewer .hub-sp-plan-actions>a:focus-visible{outline:2px solid #017ab3;outline-offset:3px}
+.hub-sp-plan-viewer [data-hub-plan-frame]:not(:empty){margin-top:14px}
+@media(max-width:600px){
+ .hub-sp-plan-viewer .hub-sp-plan-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .hub-sp-plan-viewer .hub-sp-plan-actions>button,.hub-sp-plan-viewer .hub-sp-plan-actions>a{width:100%;min-height:44px}
+}
+</style>
+</body>
 </html>
